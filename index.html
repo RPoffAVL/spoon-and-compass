@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Spoon &amp; Compass</title>
+<meta name="claude:search" content="Spoon &amp; Compass is a cozy merge-and-serve puzzle game about a café in a hot-air balloon touring the world's kitchens. Players tap pantries to make ingredients, drag matching foods together to cook better dishes, and serve travellers' orders to fly between cities and collect postcards. Sky-blue screen, wicker merge board, food sprites and rare golden energy snacks; a touch-first casual merge game with no ads.">
+<meta name="theme-color" content="#5bb8f0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spoon &amp; Compass">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" crossorigin="anonymous">
+<style>
+/* VOICE   occasion: a cozy gift of a game, warm and playful, never pushy
+   IDEA    a café in a hot-air balloon: the board is its wicker basket counter, the top strip its flight log, rewards arrive as postcards
+   PICTURE the wicker merge board itself, under a sky band with the line of stops and the balloon riding it
+   COLOUR  sky-blue fields, honey wicker, coral balloon accent; gold only for rare snacks
+   TYPE    Fredoka for display and numbers, Nunito for text, Caveat for postcard handwriting
+   LAYOUT  portrait: flight log, orders row, board, Pip's info bar; landscape: orders and info in a column beside a tall board */
+:root{color-scheme:light;--sky1:#5bb8f0;--sky2:#c4e8ff;--skyInk:#0f3557;--ink:#2a2140;--muted:#6a5f7c;--paper:#fffdf8;--line:#eadfcb;--linen:#fff7e8;--linen2:#fbecd3;--wick:#d4943c;--wick2:#a86a22;--coral:#ff5a5f;--coralDk:#d63c42;--gold:#ffc83d;--goldDk:#d99000;--sea:#1f8fd6;--cell:60px;--r:18px}
+:root[data-theme=dark]{--sky1:#16204a;--sky2:#4a3d7c;--skyInk:#f1ecff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--sky1:#16204a;--sky2:#4a3d7c;--skyInk:#f1ecff}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+body{background:var(--sky1) linear-gradient(180deg,var(--sky1),var(--sky2));color:var(--ink);font:700 16px/1.35 Nunito,ui-rounded,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(60px 26px at 12% 30%,rgba(255,255,255,.55),transparent 70%),radial-gradient(90px 34px at 18% 33%,rgba(255,255,255,.45),transparent 70%),radial-gradient(80px 30px at 86% 62%,rgba(255,255,255,.45),transparent 70%),radial-gradient(120px 40px at 92% 66%,rgba(255,255,255,.35),transparent 70%)}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ico{width:22px;height:22px;flex:none}
+#app{position:relative;height:100%;max-width:1240px;margin:0 auto;display:grid;gap:10px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"hud" "orders" "board" "info";padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+@media (min-aspect-ratio:1/1) and (min-width:760px){#app{grid-template-columns:minmax(280px,360px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"hud hud" "orders board" "info board";column-gap:16px}#orders{grid-template-columns:minmax(0,1fr)!important;align-content:start;overflow:auto}#info{align-self:end}}
+/* flight log */
+#hud{grid-area:hud;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.pill{display:flex;align-items:center;gap:7px;height:46px;padding:0 14px 0 6px;border:0;border-radius:999px;background:var(--paper);box-shadow:0 3px 0 rgba(20,30,70,.14)}
+.pill .ico{width:34px;height:34px}
+.pill b{font:600 21px/1 Fredoka,ui-rounded,sans-serif;font-variant-numeric:tabular-nums}
+.pv{display:grid;line-height:1;text-align:left}
+.pv small{font-size:13px;color:var(--muted);white-space:nowrap;margin-top:2px}
+.lvst{position:relative;width:34px;height:34px;display:grid;place-items:center}
+.lvst .ico{position:absolute;inset:0}
+.lvst b{position:relative;font-size:14px;color:#6b4300;margin-top:2px}
+.lvbar{width:64px;height:10px;border-radius:5px;background:var(--linen2);overflow:hidden}
+.lvbar i{display:block;height:100%;background:var(--gold);border-radius:5px;transition:width .5s}
+.menu{display:flex;gap:8px}
+.ibtn{width:46px;height:46px;border:0;border-radius:15px;background:var(--paper);display:grid;place-items:center;box-shadow:0 3px 0 rgba(20,30,70,.14)}
+.ibtn .ico{width:28px;height:28px}
+.ibtn:active,.pill:active{transform:translateY(2px);box-shadow:none}
+.trip{grid-column:1/-1;position:relative;height:50px}
+.rail{position:absolute;left:16px;right:16px;top:19px;border-top:3px dashed color-mix(in srgb,var(--skyInk) 40%,transparent)}
+.done{position:absolute;left:16px;top:18px;height:5px;border-radius:3px;background:var(--paper);transition:width .8s}
+.sd{position:absolute;top:13px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--paper);border:3px solid var(--skyInk)}
+.sd.v{background:var(--coral);border-color:var(--paper)}
+.sd.end{border-style:dotted;background:transparent}
+.sl{position:absolute;top:32px;transform:translateX(-50%);font-size:13px;line-height:1.2;color:var(--skyInk);white-space:nowrap}
+.sl.first{transform:translateX(-12px)}
+.sl.last{transform:translateX(calc(-100% + 12px))}
+.sl.cur,.sl.nx{font-weight:800}
+.bal{position:absolute;top:-12px;width:28px;height:38px;margin-left:-14px;transition:left .9s cubic-bezier(.3,1.3,.5,1);animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@media (max-width:620px){.sl.far,.sl.cur{display:none}.lvbar{width:44px}.pill{padding-right:10px}}
+/* orders */
+#orders{grid-area:orders;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.order{position:relative;display:grid;gap:7px;align-content:start;min-height:142px;padding:10px;border-radius:var(--r);background:var(--paper);border:3px solid transparent;box-shadow:0 3px 0 rgba(20,30,70,.14)}
+.order.ready{border-color:var(--coral)}
+.order.new{animation:slidein .45s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes slidein{from{transform:translateY(-14px) scale(.92);opacity:0}}
+.who{display:flex;align-items:center;gap:8px}
+.av{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:22px;background:#ffe6d3}
+.nm{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gift{position:absolute;top:-9px;right:-6px;padding:1px 7px;font-size:18px;border-radius:12px;border:2px solid #fff;background:linear-gradient(#fff3c0,var(--gold));box-shadow:0 2px 0 var(--goldDk)}
+.wants{display:flex;gap:6px;flex-wrap:wrap}
+.want{position:relative;width:48px;height:48px;padding:0;border:0;border-radius:14px;background:var(--linen2);display:grid;place-items:center;font-size:30px;line-height:1}
+.want.have{background:#ffe4e2}
+.want.have::after{content:"✓";position:absolute;right:-5px;top:-5px;width:20px;height:20px;border-radius:50%;background:var(--coral);color:#fff;font:800 13px/20px Nunito,sans-serif;text-align:center}
+.foot{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;font-size:15px;margin-top:auto}
+.rw{display:flex;align-items:center;gap:3px;white-space:nowrap}
+.rw .ico{width:18px;height:18px}
+.serve{margin-left:auto}
+.serve.off{visibility:hidden}
+.order.ready .serve{animation:nudge 1.4s ease-in-out infinite}
+@keyframes nudge{50%{transform:scale(1.06)}}
+.order.served{border-color:var(--gold);background:#fff8de}
+.thx{font:600 26px/1.1 Fredoka,sans-serif;color:var(--coralDk);text-align:center;padding:14px 0;animation:pop .45s cubic-bezier(.2,.9,.3,1.4) both}
+/* board */
+#boardWrap{grid-area:board;position:relative;min-height:0}
+#board{position:absolute;inset:0;margin:auto;width:calc(var(--cell)*7 + 20px);height:calc(var(--cell)*9 + 20px);padding:10px;display:grid;grid-template-columns:repeat(7,var(--cell));grid-template-rows:repeat(9,var(--cell));border-radius:26px;touch-action:none;background:repeating-linear-gradient(90deg,rgba(255,255,255,.13) 0 7px,transparent 7px 14px),repeating-linear-gradient(0deg,rgba(90,50,0,.13) 0 7px,transparent 7px 14px),var(--wick);box-shadow:inset 0 0 0 3px var(--wick2),0 8px 0 var(--wick2),0 14px 26px rgba(20,30,70,.22)}
+.cell{position:relative;margin:2px;border-radius:12px;background:var(--linen)}
+.cell.alt{background:var(--linen2)}
+.cell.sel{box-shadow:inset 0 0 0 3px var(--coral)}
+.cell.hov{box-shadow:inset 0 0 0 3px var(--sea)}
+.cell.hov.can{box-shadow:inset 0 0 0 4px var(--gold);background:#fff2bf}
+.it{position:absolute;inset:0;display:grid;place-items:center}
+.it::before{content:"";position:absolute;inset:13%;border-radius:50%;background:var(--tint);opacity:.9}
+.it .em{position:relative;font-size:calc(var(--cell)*.56);line-height:1;text-shadow:0 2px 0 rgba(60,30,0,.14)}
+.it.max::before{box-shadow:0 0 0 3px var(--gold)}
+.it.gen::before{inset:5%;border-radius:16px;background:linear-gradient(#fff,var(--tint));box-shadow:0 3px 0 rgba(60,30,0,.18)}
+.it.gen .em{font-size:calc(var(--cell)*.6)}
+.bolt{position:absolute;right:2%;top:2%;width:calc(var(--cell)*.3);height:calc(var(--cell)*.3)}
+.bolt .ico{width:100%;height:100%}
+.ups{position:absolute;bottom:8%;left:0;right:0;display:flex;justify-content:center;gap:2px}
+.ups i{width:5px;height:5px;border-radius:50%;background:rgba(60,30,0,.18)}
+.ups i.on{background:var(--coral)}
+.it.en::before{inset:6%;border-radius:16px;background:linear-gradient(150deg,#fff6cf,var(--gold));box-shadow:inset 0 0 0 2px #fff,0 3px 0 var(--goldDk)}
+.val{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);padding:0 5px;border-radius:8px;background:#fff;color:#7a4c00;font:600 13px/1.3 Fredoka,sans-serif;white-space:nowrap}
+.it.ok::after{content:"✓";position:absolute;right:3%;top:3%;width:20px;height:20px;border-radius:50%;background:var(--coral);color:#fff;font:800 13px/20px Nunito,sans-serif;text-align:center}
+.it.spawn{animation:spawn .34s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes spawn{from{transform:translate(var(--dx),var(--dy)) scale(.35);opacity:.5}}
+.it.pop{animation:pop .42s cubic-bezier(.2,.9,.3,1.4) both}
+@keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+.it.wig{animation:wig .55s ease-in-out 2}
+@keyframes wig{25%{transform:rotate(-10deg) scale(1.07)}75%{transform:rotate(10deg) scale(1.07)}}
+.it.press{animation:press .16s}
+@keyframes press{50%{transform:scale(.88)}}
+.it.lift{opacity:.25}
+.it.wait{opacity:0}
+/* info bar */
+#info{grid-area:info;display:flex;align-items:center;gap:12px;min-height:76px;padding:10px 12px;border-radius:var(--r);background:var(--paper);border:3px solid transparent;box-shadow:0 3px 0 rgba(20,30,70,.14)}
+#info.coach{border-color:var(--coral)}
+.ib-ic{width:54px;height:54px;flex:none;display:grid;place-items:center;border-radius:16px;background:var(--linen2);font-size:34px;line-height:1}
+.ib-ic svg{width:46px;height:46px}
+.ib-tx{flex:1;font-size:15px;line-height:1.3}
+.ib-tx b{display:block;font:600 19px/1.15 Fredoka,sans-serif}
+.ib-tx .arr{margin:0 3px;color:var(--muted);font-style:normal}
+.ib-act{display:flex;gap:8px;flex:none}
+.chip{display:inline-block;margin-top:4px;padding:2px 9px;border-radius:10px;background:#fff1c2;font-size:13px}
+.btn{height:46px;padding:0 18px;border:0;border-radius:15px;background:var(--coral);color:#fff;font:600 18px/1 Fredoka,sans-serif;box-shadow:0 3px 0 var(--coralDk);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn .ico{width:20px;height:20px}
+.btn.alt{background:var(--linen2);color:var(--ink);box-shadow:0 3px 0 var(--line)}
+.btn.gold{background:var(--gold);color:#4a3000;box-shadow:0 3px 0 var(--goldDk)}
+.btn.danger{background:#b3261e;box-shadow:0 3px 0 #7d1a15}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btn.wide{width:100%;margin-top:16px}
+.btn:focus-visible,.ibtn:focus-visible,.pill:focus-visible,.want:focus-visible,.stamp:focus-visible,.snack:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+/* effects */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+.ghost{position:fixed;left:0;top:0;width:var(--cell);height:var(--cell);z-index:41;pointer-events:none}
+.pt{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--c);animation:pt .75s ease-out forwards}
+@keyframes pt{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+.ring{position:absolute;border:4px solid var(--c);border-radius:50%;animation:ring .5s ease-out forwards}
+@keyframes ring{from{transform:scale(.3);opacity:1}to{transform:scale(1.5);opacity:0}}
+.ft{position:absolute;transform:translate(-50%,-50%);font:600 19px/1 Fredoka,sans-serif;color:var(--ink);white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 2px 0 #fff;animation:ft 1.1s ease-out forwards}
+.ft.combo{color:var(--coralDk);font-size:22px}
+.ft.thanks{font-size:24px;color:var(--coralDk)}
+@keyframes ft{to{transform:translate(-50%,-190%);opacity:0}}
+.fly{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;display:grid;place-items:center;font-size:30px;line-height:1}
+.fly .ico{width:30px;height:30px}
+.bump{animation:bump .3s}
+@keyframes bump{50%{transform:scale(1.14)}}
+.banner{position:fixed;left:50%;top:42%;z-index:45;padding:12px 24px;border:3px solid #fff;border-radius:22px;background:linear-gradient(#fff5c8,var(--gold));color:#5a3800;font:600 26px/1.1 Fredoka,sans-serif;text-align:center;white-space:nowrap;box-shadow:0 10px 30px rgba(120,70,0,.35);pointer-events:none;animation:ban 2s cubic-bezier(.2,.9,.3,1.3) forwards}
+.banner small{display:block;font-size:16px;margin-top:3px}
+@keyframes ban{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}15%{transform:translate(-50%,-50%) scale(1.06);opacity:1}25%,80%{transform:translate(-50%,-50%) scale(1)}100%{transform:translate(-50%,-80%);opacity:0}}
+.flash{position:fixed;inset:0;z-index:39;pointer-events:none;background:radial-gradient(circle at var(--x) var(--y),rgba(255,220,90,.55),transparent 45%);animation:flash .7s ease-out forwards}
+@keyframes flash{to{opacity:0}}
+#coach{position:fixed;inset:0;pointer-events:none;z-index:38}
+.tapring{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:4px solid var(--coral);animation:tapr 1.2s ease-out infinite}
+@keyframes tapr{0%{transform:scale(.5);opacity:1}100%{transform:scale(1.3);opacity:0}}
+.dragdot{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:rgba(255,90,95,.8);border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.25);animation:dragd 1.8s ease-in-out infinite}
+@keyframes dragd{0%,15%{transform:translate(0,0);opacity:0}25%{opacity:1}75%{transform:translate(var(--dx),var(--dy));opacity:1}100%{transform:translate(var(--dx),var(--dy));opacity:0}}
+#toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px);padding:10px 12px 10px 18px;border-radius:16px;background:var(--ink);color:#fff;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.25);transform:translate(-50%,140%);opacity:0;transition:transform .3s,opacity .3s}
+#toast.on{transform:translate(-50%,0);opacity:1}
+#toast .btn{height:38px;font-size:16px;padding:0 14px}
+/* sheets */
+#modal{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:rgba(22,18,48,.5)}
+#modal.on{display:grid}
+.sheet{width:min(560px,100%);max-height:100%;overflow:auto;padding:22px;border-radius:26px;background:var(--paper);box-shadow:0 20px 60px rgba(0,0,0,.3);touch-action:pan-y;animation:sheet .35s cubic-bezier(.2,.9,.3,1.2) both}
+.sheet.wide{width:min(680px,100%)}
+@keyframes sheet{from{transform:translateY(24px) scale(.95);opacity:0}}
+.sheet h2{margin:0 0 6px;font:600 32px/1.05 Fredoka,sans-serif;letter-spacing:-.01em;text-wrap:balance}
+.sheet h3{margin:18px 0 8px;font:600 19px/1.1 Fredoka,sans-serif}
+.sheet p{margin:0 0 10px;font-size:16px;line-height:1.45}
+.sub,.fine{color:var(--muted)}
+.fine{font-size:14px}
+.center{text-align:center}
+.sheet input{width:100%;height:50px;margin:6px 0 4px;padding:0 14px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font:700 18px Nunito,sans-serif;-webkit-user-select:text;user-select:text}
+.sheet input:focus,.sheet textarea:focus{outline:none;border-color:var(--coral)}
+.sheet textarea{display:block;width:100%;min-height:92px;margin:8px 0;padding:10px 12px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font:600 16px/1.3 Nunito,sans-serif;word-break:break-all;resize:vertical;-webkit-user-select:text;user-select:text}
+.bkrow{display:flex;flex-wrap:wrap;gap:8px}
+.sheet label{display:block;font-size:15px;color:var(--muted);margin-top:6px}
+.intro{background:linear-gradient(180deg,#bfe6ff,#fff7e8 70%);text-align:center}
+.intro .ibal{width:110px;height:146px;animation:bob 3s ease-in-out infinite}
+.intro h1{margin:4px 0 8px;font:700 46px/1.02 Fredoka,sans-serif;letter-spacing:-.02em;color:var(--ink)}
+.intro label{text-align:left}
+.hero{display:grid;place-items:center;margin:0 auto 8px}
+.hero .ico{width:72px;height:72px}
+.hero svg.pipbig{width:90px;height:90px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0 4px}
+.day{display:grid;justify-items:center;gap:3px;padding:8px 2px;border-radius:12px;background:var(--linen);font-size:13px}
+.day span{font-size:24px;line-height:1.1;display:flex;align-items:center}
+.day span .ico{width:24px;height:24px}
+.day.done{opacity:.45}
+.day.now{background:#fff3c4;box-shadow:inset 0 0 0 3px var(--gold)}
+.ladder{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0}
+.ladder div{display:grid;justify-items:center;width:70px;padding:8px 2px;border-radius:14px;background:linear-gradient(150deg,#fff6cf,var(--gold))}
+.ladder div span{font-size:30px;line-height:1.1}
+.ladder div b{font:600 15px Fredoka,sans-serif;color:#6b4300}
+.ladder i{font-style:normal;color:var(--muted)}
+.ladder div.q span{filter:brightness(0);opacity:.2}
+.snacks{display:flex;flex-wrap:wrap;gap:8px}
+.snack{display:grid;justify-items:center;width:92px;padding:8px 4px;border:0;border-radius:16px;background:linear-gradient(150deg,#fff6cf,var(--gold));box-shadow:0 3px 0 var(--goldDk)}
+.snack span{font-size:32px;line-height:1.1}
+.snack b{font:600 17px Fredoka,sans-serif;color:#6b4300}
+.snack small{font-size:13px}
+.pg{margin:14px 0}
+.pgh{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.pgg{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:11px;background:var(--tint);font-size:22px}
+.pgh b{font:600 19px Fredoka,sans-serif}
+.pgh span:last-child{margin-left:auto;color:var(--muted);font-size:14px;white-space:nowrap}
+.rrow{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+@media (max-width:600px){.rrow{grid-template-columns:repeat(4,minmax(0,1fr))}.days{gap:3px}}
+.rt{padding:6px 2px;border-radius:12px;background:var(--linen);text-align:center}
+.rt span{display:block;font-size:28px;line-height:1.25}
+.rt small{display:block;font-size:13px;line-height:1.1;color:var(--muted);overflow-wrap:anywhere}
+.rt.q span{filter:brightness(0);opacity:.18}
+.stamps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stamp{display:grid;justify-items:center;gap:2px;min-height:112px;padding:12px 6px;border:3px dashed var(--line);border-radius:16px;background:var(--linen);color:var(--muted)}
+.stamp.v{border:3px solid #fff;background:linear-gradient(180deg,var(--a),var(--b));color:var(--ink);box-shadow:0 3px 0 rgba(20,30,70,.14)}
+.stamp span{font-size:40px;line-height:1.1}
+.stamp b{font:600 17px Fredoka,sans-serif}
+.stamp small{font-size:13px}
+.statg{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin-top:14px}
+.stt{padding:10px 12px;border-radius:14px;background:var(--linen)}
+.stt b{display:block;font:600 26px/1.1 Fredoka,sans-serif}
+.stt span{font-size:14px;color:var(--muted)}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.how{margin:0;padding-left:20px;font-size:15px;line-height:1.45}
+.how li{margin:4px 0}
+.pc{width:min(660px,100%);background:#efe4cf}
+.card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:270px;overflow:hidden;border-radius:10px;background:#fffdf6;box-shadow:0 3px 0 rgba(0,0,0,.1)}
+.pcart{position:relative;display:grid;place-items:end center;padding:16px;overflow:hidden;background:linear-gradient(180deg,var(--a),var(--b))}
+.pcart .land{font-size:104px;line-height:1;text-shadow:0 6px 0 rgba(0,0,0,.08)}
+.pcart .pbal{position:absolute;top:58px;right:20px;width:54px;height:72px;animation:bob 3s ease-in-out infinite}
+.gf{position:absolute;left:14px;top:14px;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.9);font-size:14px;line-height:1.1}
+.gf b{display:block;font:600 30px/1.05 Fredoka,sans-serif}
+.pcnote{position:relative;display:flex;flex-direction:column;padding:16px 18px 14px;border-left:2px dashed #e3d6bd}
+.pstamp{position:absolute;right:14px;top:14px;width:58px;height:68px;display:grid;place-items:center;font-size:34px;background:#fff;border:3px dotted var(--b);box-shadow:0 0 0 3px #fff}
+.pmark{position:absolute;right:84px;top:12px;width:76px;height:76px;display:grid;place-items:center;border:2px solid rgba(43,58,138,.45);border-radius:50%;color:rgba(43,58,138,.65);font-size:13px;line-height:1.15;text-align:center;transform:rotate(-14deg)}
+.sheet .hand{margin:96px 0 8px;font:600 26px/1.12 Caveat,cursive;color:#2b3a8a}
+.sheet .sig{align-self:flex-end;margin:0 0 10px;font:600 26px/1.1 Caveat,cursive;color:#2b3a8a}
+.sheet .to{margin:auto 0 0;padding-top:6px;border-top:1px solid #e3d6bd;font:600 22px/1.2 Caveat,cursive;color:var(--muted)}
+.rws{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
+.rwc{display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:#fff;font-size:15px}
+.rwc span{font-size:22px;line-height:1}
+@media (max-width:600px){.card{grid-template-columns:minmax(0,1fr)}.pcart{min-height:170px}.pcart .land{font-size:84px}.hand{margin-top:74px}.intro h1{font-size:38px}}
+@media (max-width:600px){#app{gap:8px}.stats,.menu{gap:6px}.pill{height:40px;gap:5px;padding:0 10px 0 4px}.pill .ico{width:28px;height:28px}.pill b{font-size:18px}.lvst{width:30px;height:30px}.lvbar{display:none}#lv{padding-right:5px}.ibtn{width:40px;height:40px}.ibtn .ico{width:24px;height:24px}.order{min-height:0;padding:8px;gap:5px}.av{width:28px;height:28px;font-size:17px}.nm{font-size:14px}.want{width:40px;height:40px;font-size:24px;border-radius:12px}.foot{font-size:14px;gap:4px 8px}.serve{height:38px;padding:0 12px;font-size:16px;margin-left:0}#info{min-height:64px;padding:8px 10px;gap:10px}.ib-ic{width:44px;height:44px;font-size:28px}.ib-ic svg{width:38px;height:38px}.ib-tx{font-size:14px}.ib-tx b{font-size:17px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-bolt" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#ffc83d"/><circle cx="16" cy="16" r="15" fill="none" stroke="#d99000" stroke-width="2"/><path d="M18.5 5 9 18h6.2l-2.2 9 10-14h-6.3z" fill="#fff" stroke="#b97700" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 32 32"><circle cx="16" cy="17" r="14.5" fill="#d99000"/><circle cx="16" cy="15.5" r="14.5" fill="#ffc83d"/><circle cx="16" cy="15.5" r="10.5" fill="#ffd96e" stroke="#e0a000" stroke-width="1.5"/><ellipse cx="16" cy="11.5" rx="3.4" ry="4.4" fill="#b97700"/><rect x="15" y="14.5" width="2" height="9" rx="1" fill="#b97700"/></symbol>
+  <symbol id="i-star" viewBox="0 0 32 32"><path d="M16 2.5l4.1 8.4 9.2 1.3-6.7 6.5 1.6 9.2L16 23.6l-8.2 4.3 1.6-9.2-6.7-6.5 9.2-1.3z" fill="#ffd35a" stroke="#d99000" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-book" viewBox="0 0 32 32"><path d="M4 7q6-3 12 1v19q-6-4-12-1z" fill="#ff5a5f" stroke="#2a2140" stroke-width="2" stroke-linejoin="round"/><path d="M28 7q-6-3-12 1v19q6-4 12-1z" fill="#ffc83d" stroke="#2a2140" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pass" viewBox="0 0 32 32"><rect x="6" y="3" width="20" height="26" rx="3.5" fill="#1f8fd6" stroke="#2a2140" stroke-width="2"/><circle cx="16" cy="14" r="5.5" fill="none" stroke="#fff" stroke-width="2"/><path d="M10.5 14h11M16 8.5c-3 3.5-3 7.5 0 11M16 8.5c3 3.5 3 7.5 0 11" stroke="#fff" stroke-width="1.4" fill="none"/><rect x="11" y="23" width="10" height="2" rx="1" fill="#fff"/></symbol>
+  <symbol id="i-set" viewBox="0 0 32 32"><path d="M5 10h22M5 22h22" stroke="#2a2140" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="10" r="4" fill="#ff5a5f" stroke="#2a2140" stroke-width="2"/><circle cx="21" cy="22" r="4" fill="#ffc83d" stroke="#2a2140" stroke-width="2"/></symbol>
+  <symbol id="bal" viewBox="0 0 60 80"><path d="M30 2C13 2 3 15 3 29c0 14 13 23 19 31h16c6-8 19-17 19-31C57 15 47 2 30 2z" fill="#ff5a5f"/><path d="M30 2c-8 7-11 33-7 58h14c4-25 1-51-7-58z" fill="#ffd35a"/><path d="M30 2c-3 8-3.5 36-1.6 58h3.2C33.5 38 33 10 30 2z" fill="#fff"/><ellipse cx="15" cy="22" rx="4.5" ry="9" fill="#fff" opacity=".28"/><path d="M22 60l2.5 8M38 60l-2.5 8" stroke="#7a5230" stroke-width="1.6"/><rect x="21.5" y="67" width="17" height="11" rx="2.5" fill="#d4943c"/><path d="M21.5 71h17M21.5 74.5h17" stroke="#a86a22" stroke-width="1.2"/></symbol>
+  <symbol id="pip" viewBox="0 0 48 48"><path d="M13 30q-9 1-11-6 7 1 11-1z" fill="#7d88a8"/><ellipse cx="24" cy="30" rx="14" ry="10.5" fill="#a3aecb"/><ellipse cx="21" cy="29" rx="9" ry="6" fill="#7d88a8"/><path d="M27 23q5 4 10 1" stroke="#4fbf9f" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="33" cy="17.5" r="7.5" fill="#b4bed8"/><path d="M40 17l6 2-6 2z" fill="#ffb648"/><circle cx="35" cy="16" r="1.9" fill="#2a2140"/><path d="M26.5 13.5q6.5-8 13 0z" fill="#ff5a5f"/><rect x="25.5" y="12.4" width="16" height="2.6" rx="1.3" fill="#d63c42"/><rect x="15" y="30" width="13" height="9" rx="2" fill="#f2d39b" stroke="#c99a4e" stroke-width="1.2"/><path d="M15 32l6.5 3.5L28 32" stroke="#c99a4e" stroke-width="1.2" fill="none"/><path d="M20 40l-1.5 5M27 40l1 5" stroke="#ffb648" stroke-width="2.2" stroke-linecap="round"/></symbol>
+</svg>
+
+<div id="app">
+  <header id="hud">
+    <div class="stats">
+      <button class="pill" id="en" data-act="energy" aria-label="Energy"><svg class="ico"><use href="#i-bolt"/></svg><span class="pv"><b id="enV">100</b><small id="enT">Full</small></span></button>
+      <div class="pill" id="co" aria-label="Coins"><svg class="ico"><use href="#i-coin"/></svg><b id="coV">0</b></div>
+      <div class="pill" id="lv" aria-label="Level"><span class="lvst"><svg class="ico"><use href="#i-star"/></svg><b id="lvV">1</b></span><span class="lvbar"><i id="lvF"></i></span></div>
+    </div>
+    <nav class="menu">
+      <button class="ibtn" data-act="book" aria-label="Recipe book"><svg class="ico"><use href="#i-book"/></svg></button>
+      <button class="ibtn" data-act="passport" aria-label="Passport"><svg class="ico"><use href="#i-pass"/></svg></button>
+      <button class="ibtn" data-act="settings" aria-label="Settings"><svg class="ico"><use href="#i-set"/></svg></button>
+    </nav>
+    <div class="trip" id="trip" aria-label="Trip progress"></div>
+  </header>
+  <section id="orders" aria-label="Orders"></section>
+  <main id="boardWrap"><div id="board" aria-label="Kitchen board"></div></main>
+  <footer id="info" aria-live="polite"></footer>
+</div>
+<div id="coach"></div>
+<div id="fx"></div>
+<div id="modal"></div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+// ─────────── Personal touches: edit these ───────────
+const PERSONAL = {
+  name: '',      // her name; leave '' and the game asks on first launch
+  from: 'Pip',   // who signs the postcards (put your own name here)
+  notes: {       // one postcard per city, shown on arrival and kept in the passport
+    paris: "First stop, Paris! The bakeries open before sunrise and the whole street smells like butter. You did beautifully today.",
+    kyoto: "Kyoto is so quiet in the morning you can hear the kettle sing. Matcha tastes better shared, so I saved you a cup.",
+    oaxaca: "Oaxaca is all colour: marigolds, painted walls and more kinds of mole than I can count. Bring your appetite!",
+    istanbul: "Two continents, one cup of tea. The sweet shops here stack their treats like little golden bricks.",
+    bangkok: "Bangkok after dark is one giant kitchen. Follow the sizzle and you will always find noodles.",
+    home: "The best trip ends at home. Thank you for flying with me. Same time next year?"
+  }
+};
+
+// ─────────── Tuning ───────────
+const T = {
+  COLS: 7, ROWS: 9,
+  ENERGY_CAP: 100, REGEN_SEC: 90, START_COINS: 20,
+  DROP_BASE: 0.009, DROP_RAMP_AFTER: 40, DROP_RAMP: 0.002, DROP_PITY: 90, // rare snack chance per pantry tap
+  DROP_TIERS: [0.78, 0.98],        // juice box below .78, sandwich below .98, basket above
+  ORDER_BONUS: 0.10,               // share of orders that carry a snack
+  UPGRADE_COST: [150, 400, 900, 2000]
+};
+const VAL = [25, 60, 150, 400];
+
+const CHAINS = {
+  bakery:  {name:'Bakery', gen:'🥣', genName:'Mixing Bowl', tint:'#ffe0b0', items:[['🌾','Wheat'],['🫓','Flatbread'],['🥖','Baguette'],['🥐','Croissant'],['🥧','Fruit Tart'],['🧁','Cupcake'],['🍰','Gâteau Slice'],['🎂','Grand Gâteau']]},
+  orchard: {name:'Orchard', gen:'🌳', genName:'Fruit Tree', tint:'#d6f0c0', items:[['🌱','Sprout'],['🍒','Cherries'],['🍋','Lemon'],['🍑','Peach'],['🍇','Grapes'],['🍍','Pineapple'],['🍉','Watermelon'],['🍧','Lemon Granita']]},
+  tea:     {name:'Tea House', gen:'🫖', genName:'Teapot', tint:'#cdeedd', items:[['💧','Spring Water'],['🌿','Tea Leaves'],['🍵','Matcha'],['🍡','Dango'],['🍙','Onigiri'],['🍣','Sushi'],['🍱','Bento Box'],['🎑','Moon Feast']]},
+  market:  {name:'Market', gen:'🍲', genName:'Clay Pot', tint:'#ffd6c7', items:[['🌽','Corn'],['🫘','Beans'],['🌶️','Chili'],['🫔','Tamal'],['🌮','Taco'],['🌯','Burrito'],['🥘','Mole Pot'],['🪅','Fiesta Platter']]},
+  sweets:  {name:'Sweet Shop', gen:'🍯', genName:'Honey Jar', tint:'#f6d8ef', items:[['🥜','Pistachios'],['🍬','Lokum'],['🍪','Kurabiye'],['🍩','Halka Donut'],['🧇','Waffle'],['🍮','Sütlaç'],['🍫','Chocolate Box'],['🎁','Sweet Gift Box']]},
+  street:  {name:'Night Market', gen:'🥢', genName:'Street Wok', tint:'#d9defd', items:[['🥚','Egg'],['🥥','Coconut'],['🍤','Shrimp'],['🍚','Jasmine Rice'],['🍢','Satay'],['🍛','Green Curry'],['🍜','Boat Noodles'],['🥡','Night Feast']]},
+  energy:  {name:'Golden snacks', tint:'#ffe58a', items:[['🧃','Juice Box'],['🥪','Picnic Sandwich'],['🧺','Picnic Basket'],['🎈','Balloon Picnic']]}
+};
+const FOOD = ['bakery','orchard','tea','market','sweets','street'];
+const STOPS = [
+  {id:'paris', name:'Paris', unlock:['bakery','orchard'], goal:6, thanks:'Merci !', land:'🗼', sky:['#8ccff5','#ffd1dc']},
+  {id:'kyoto', name:'Kyoto', unlock:['tea'], goal:9, thanks:'Arigatō!', land:'⛩️', sky:['#a6e3c8','#ffe1ef']},
+  {id:'oaxaca', name:'Oaxaca', unlock:['market'], goal:12, thanks:'¡Gracias!', land:'🌵', sky:['#ffbe7a','#ffe7a0']},
+  {id:'istanbul', name:'Istanbul', unlock:['sweets'], goal:14, thanks:'Teşekkürler!', land:'🕌', sky:['#8fc0ff','#ffd9a8']},
+  {id:'bangkok', name:'Bangkok', unlock:['street'], goal:16, thanks:'Khop khun!', land:'🛕', sky:['#a99cf5','#ffb8c6']},
+  {id:'home', name:'Home', unlock:[], goal:18, thanks:'Thanks, love!', land:'🏡', sky:['#9fd8ff','#fff1c9']}
+];
+const PEOPLE = {
+  paris:[['👩🏻‍🎨','Amélie'],['👨🏼‍🍳','Hugo'],['👵🏻','Colette'],['🧑🏽‍🎤','Théo'],['👩🏾','Inès'],['🧔🏻','Louis']],
+  kyoto:[['👩🏻','Yui'],['👴🏻','Kenji'],['🧑🏻‍🎓','Haruto'],['👧🏻','Sakura'],['👨🏻‍🍳','Daichi'],['👵🏻','Fumiko']],
+  oaxaca:[['👩🏽‍🌾','Lupita'],['👨🏽','Mateo'],['👵🏽','Doña Rosa'],['🧒🏽','Diego'],['👩🏽‍🎨','Ximena'],['🧔🏽','Emilio']],
+  istanbul:[['🧕🏻','Elif'],['👨🏻','Emre'],['👵🏼','Ayşe'],['🧑🏻‍🎤','Deniz'],['👴🏼','Mehmet'],['👩🏻‍💼','Zeynep']],
+  bangkok:[['👩🏻','Ploy'],['👨🏻‍🍳','Somchai'],['👵🏻','Malee'],['🧑🏻‍🎓','Niran'],['👧🏻','Fah'],['🧔🏻','Arthit']],
+  home:[['🐶','Biscuit'],['👩🏼','Neighbour Jo'],['🧑🏻','Sam'],['👵🏼','Grandma'],['🐱','Mochi'],['👨🏽','The mail carrier']]
+};
+const DAILY = [{coins:50},{e:1},{coins:120},{e:2},{coins:200},{e:1,n:2},{e:3}];
+const SPAWN = [null,[[1,1]],[[2,.15],[1,1]],[[3,.05],[2,.30],[1,1]],[[3,.10],[2,.40],[1,1]],[[4,.03],[3,.18],[2,.53],[1,1]]];
+const LO = [2,2,3,3,3,4,4,4,5], HI = [4,5,5,6,6,7,7,8,8];
+const TIPS = [
+  'Golden snacks never spoil. Two of the same merge into a bigger one.',
+  'Tap an item in an order to see where it comes from.',
+  'Upgraded pantries sometimes skip a step or two.',
+  'Sold something by mistake? The toast has an Undo.',
+  'Pip brings mail every day you visit. There is no streak to lose.',
+  'Merge quickly in a row for a little combo bonus.'
+];
+const KEY = 'spoon-compass-v1';
+
+// ─────────── helpers ───────────
+const $ = s => document.querySelector(s);
+const rand = Math.random, pick = a => a[Math.floor(rand()*a.length)];
+const N = T.COLS*T.ROWS, rc = i => [Math.floor(i/T.COLS), i%T.COLS], at = (r,c) => r*T.COLS+c;
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const today = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const ico = (id, cls='') => `<svg class="ico ${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
+const info = (c,l) => { const ch = CHAINS[c], x = ch.items[l-1]; return {e:x[0], n:x[1], ch}; };
+const maxL = c => CHAINS[c].items.length;
+const need = l => 20 + (l-1)*15;
+const mmss = ms => { const s = Math.max(0, Math.ceil(ms/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+const clock = t => new Date(t).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+const goalNow = () => S.tour > 1 ? 20 : STOPS[S.stop].goal;
+const nextStop = () => S.stop+1 < STOPS.length ? STOPS[S.stop+1] : null;
+
+const boardEl = $('#board'), fx = $('#fx');
+let S, CELL = 60, sel = -1, spec = null, drag = null, lastAct = Date.now(), combo = 0, lastMerge = 0, lastSold = null, tipI = 0, dailyOpen = false, arriving = false;
+const freshIds = new Set();
+
+function fresh(){
+  const b = Array(N).fill(null);
+  b[at(4,2)] = {g:'bakery', u:1};
+  b[at(4,4)] = {g:'orchard', u:1};
+  b[at(3,2)] = {c:'bakery', l:1};
+  b[at(5,4)] = {c:'orchard', l:1};
+  b[at(5,5)] = {c:'orchard', l:1};
+  return {v:1, name:'', savedAt:0, energy:T.ENERGY_CAP, energyAt:Date.now(), coins:T.START_COINS, xp:0, level:1,
+    board:b, orders:[
+      {id:1, who:PEOPLE.paris[0], items:[{c:'bakery',l:2}], coins:8, stars:2, bonus:0},
+      {id:2, who:PEOPLE.paris[1], items:[{c:'orchard',l:2}], coins:8, stars:2, bonus:0},
+      {id:3, who:PEOPLE.paris[2], items:[{c:'bakery',l:3}], coins:14, stars:3, bonus:0}],
+    oid:4, stop:0, tour:1, progress:0, found:{'bakery:1':true,'orchard:1':true}, chainsDone:{}, luck:0,
+    taps:0, served:0, rares:0, daily:{last:'', day:0}, tut:0, tutTaps:0, seenRare:false, muted:false, visited:['paris'], pending:[]};
+}
+function migrate(st){
+  const f = fresh(), s = Object.assign(f, st);
+  if(!Array.isArray(s.board) || s.board.length !== N) s.board = f.board;
+  s.daily = Object.assign({last:'', day:0}, s.daily || {});
+  s.found = s.found || {}; s.chainsDone = s.chainsDone || {}; s.pending = s.pending || []; s.visited = s.visited || ['paris'];
+  if(!Array.isArray(s.orders)) s.orders = [];
+  return s;
+}
+
+// ─────────── sound ───────────
+let ac = null;
+function audio(){
+  if(S && S.muted) return null;
+  if(!ac){ try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ return null; } }
+  if(ac.state === 'suspended') ac.resume().catch(()=>{});
+  return ac;
+}
+function tone(f, t0, dur, type='sine', vol=.12, f2){
+  const a = audio(); if(!a) return;
+  const t = a.currentTime + t0, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if(f2) o.frequency.exponentialRampToValueAtTime(f2, t+dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t+.012); g.gain.exponentialRampToValueAtTime(.0001, t+dur);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+dur+.03);
+}
+const sfx = {
+  pop: l => tone(380+l*40, 0, .1, 'sine', .14, 640+l*70),
+  merge: l => { const b = 330*2**((l-1)*2/12); tone(b, 0, .1, 'triangle', .14); tone(b*1.5, .07, .18, 'triangle', .12); },
+  coin: () => { tone(988, 0, .08, 'square', .045); tone(1319, .07, .2, 'square', .045); },
+  rare: () => [523,659,784,1047,1319,1568].forEach((f,i) => tone(f, i*.07, .3, 'triangle', .1)),
+  level: () => [392,523,659,784,1047].forEach((f,i) => tone(f, i*.09, .32, 'triangle', .11)),
+  deny: () => tone(190, 0, .16, 'sawtooth', .04, 130),
+  drink: () => { tone(300, 0, .28, 'sine', .13, 900); tone(1200, .22, .15, 'triangle', .06); }
+};
+
+// ─────────── energy ───────────
+function regen(){
+  const now = Date.now(), step = T.REGEN_SEC*1000;
+  if(S.energy >= T.ENERGY_CAP){ S.energyAt = now; return 0; }
+  const k = Math.floor((now - S.energyAt)/step);
+  if(k <= 0) return 0;
+  const add = Math.min(k, T.ENERGY_CAP - S.energy);
+  S.energy += add; S.energyAt += k*step;
+  if(S.energy >= T.ENERGY_CAP) S.energyAt = now;
+  return add;
+}
+function spend(n){ if(S.energy >= T.ENERGY_CAP) S.energyAt = Date.now(); S.energy -= n; }
+function renderEnergy(){
+  regen();
+  $('#enV').textContent = S.energy;
+  $('#enT').textContent = S.energy > T.ENERGY_CAP ? 'Bonus' : S.energy === T.ENERGY_CAP ? 'Full' : '+1 in '+mmss(T.REGEN_SEC*1000 - (Date.now()-S.energyAt));
+}
+
+// ─────────── board ───────────
+function buildBoard(){
+  boardEl.innerHTML = Array.from({length:N}, (_,i) => { const [r,c] = rc(i); return `<div class="cell${(r+c)%2?' alt':''}" data-i="${i}"></div>`; }).join('');
+  for(let i=0;i<N;i++) renderCell(i);
+}
+function itemHTML(it){
+  if(!it) return '';
+  if(it.g){
+    const ch = CHAINS[it.g];
+    return `<div class="it gen" style="--tint:${ch.tint}"><span class="em">${ch.gen}</span><span class="bolt">${ico('i-bolt')}</span><span class="ups">${'<i class="on"></i>'.repeat(it.u)}${'<i></i>'.repeat(5-it.u)}</span></div>`;
+  }
+  const {e, ch} = info(it.c, it.l);
+  if(it.c === 'energy') return `<div class="it en"><span class="em">${e}</span><span class="val">+${VAL[it.l-1]}</span></div>`;
+  return `<div class="it${it.l === maxL(it.c) ? ' max' : ''}" style="--tint:${ch.tint}"><span class="em">${e}</span></div>`;
+}
+function renderCell(i, a){
+  const cell = boardEl.children[i]; if(!cell) return;
+  cell.innerHTML = itemHTML(S.board[i]);
+  cell.classList.toggle('sel', i === sel);
+  const el = cell.firstElementChild; if(!el || !a) return;
+  if(a.from != null){
+    const [r0,c0] = rc(a.from), [r1,c1] = rc(i);
+    el.style.setProperty('--dx', (c0-c1)*CELL+'px'); el.style.setProperty('--dy', (r0-r1)*CELL+'px');
+    el.classList.add('spawn');
+  } else if(a.pop) el.classList.add('pop');
+  else if(a.wait) el.classList.add('wait');
+}
+function setSel(i){
+  const old = sel; sel = i; spec = null;
+  if(old >= 0 && boardEl.children[old]) boardEl.children[old].classList.toggle('sel', false);
+  if(i >= 0) boardEl.children[i].classList.add('sel');
+}
+function cellRect(i){ return boardEl.children[i].getBoundingClientRect(); }
+function cellAt(x, y){
+  const r = boardEl.getBoundingClientRect(), c = Math.floor((x-r.left-10)/CELL), w = Math.floor((y-r.top-10)/CELL);
+  return c < 0 || c >= T.COLS || w < 0 || w >= T.ROWS ? -1 : at(w, c);
+}
+function nearestEmpty(from){
+  const [r0,c0] = rc(from); let best = -1, bd = 1e9;
+  for(let i=0;i<N;i++){ if(S.board[i]) continue; const [r,c] = rc(i), d = (r-r0)**2 + (c-c0)**2 + rand()*.5; if(d < bd){ bd = d; best = i; } }
+  return best;
+}
+const canMerge = (x,y) => x && y && !x.g && !y.g && x.c === y.c && x.l === y.l && x.l < maxL(x.c);
+function countBoard(){
+  const m = {};
+  S.board.forEach((x,i) => { if(x && !x.g){ const k = x.c+':'+x.l; (m[k] = m[k] || []).push(i); } });
+  return m;
+}
+function isReady(o, counts){
+  if(o.done) return false;
+  const want = {};
+  o.items.forEach(it => { const k = it.c+':'+it.l; want[k] = (want[k]||0)+1; });
+  return Object.keys(want).every(k => (counts[k]?.length || 0) >= want[k]);
+}
+function updateBadges(){
+  const keys = new Set();
+  S.orders.forEach(o => { if(!o.done) o.items.forEach(it => keys.add(it.c+':'+it.l)); });
+  S.board.forEach((x,i) => { const el = boardEl.children[i].firstElementChild; if(el && x && !x.g) el.classList.toggle('ok', keys.has(x.c+':'+x.l)); });
+}
+
+// ─────────── effects ───────────
+function burst(i, color, n=12, far=60){
+  const r = cellRect(i), cx = r.left + r.width/2, cy = r.top + r.height/2;
+  const ring = document.createElement('div'); ring.className = 'ring';
+  ring.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--c:${color}`;
+  fx.appendChild(ring); setTimeout(() => ring.remove(), 520);
+  for(let k=0;k<n;k++){
+    const p = document.createElement('div'), a = (k/n)*Math.PI*2 + rand()*.4, d = far*.6 + rand()*far;
+    p.className = 'pt'; p.style.cssText = `left:${cx}px;top:${cy}px;--c:${color};--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px`;
+    fx.appendChild(p); setTimeout(() => p.remove(), 800);
+  }
+}
+function floatText(rect, text, cls=''){
+  const el = document.createElement('div'); el.className = 'ft '+cls; el.textContent = text;
+  el.style.left = (rect.left + rect.width/2)+'px'; el.style.top = (rect.top + rect.height/3)+'px';
+  fx.appendChild(el); setTimeout(() => el.remove(), 1150);
+}
+function bump(el){ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+function fly(html, from, toEl, delay=0, done){
+  const t = toEl.getBoundingClientRect(), el = document.createElement('div');
+  el.className = 'fly'; el.innerHTML = html;
+  const x0 = from.left + from.width/2, y0 = from.top + from.height/2, dx = t.left + t.width/2 - x0, dy = t.top + t.height/2 - y0;
+  el.style.left = x0+'px'; el.style.top = y0+'px'; fx.appendChild(el);
+  const fin = () => { el.remove(); bump(toEl); if(done) done(); };
+  if(!el.animate){ setTimeout(fin, delay); return; }
+  const an = el.animate([
+    {transform:'translate(0,0) scale(.6)', opacity:0},
+    {transform:`translate(${dx*.25}px,${dy*.25 - 50}px) scale(1.2)`, opacity:1, offset:.35},
+    {transform:`translate(${dx}px,${dy}px) scale(.7)`, opacity:1}
+  ], {duration:720, delay, easing:'cubic-bezier(.45,0,.55,1)', fill:'both'});
+  an.onfinish = fin;
+}
+let toastT = 0;
+function toast(msg, btn, act){
+  const t = $('#toast');
+  t.innerHTML = `<span>${esc(msg)}</span>${btn ? `<button class="btn" data-act="${act}">${esc(btn)}</button>` : ''}`;
+  t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), btn ? 4500 : 3000);
+}
+function hideToast(){ $('#toast').classList.remove('on'); }
+
+// ─────────── giving items ───────────
+function give(item, from){
+  const t = nearestEmpty(at(4,3));
+  if(t < 0){ S.pending.push(item); toast('No room on the board, so your gift is waiting. Free a space.'); return; }
+  S.board[t] = item; discover(item, t);
+  if(from){ renderCell(t, {wait:true}); fly(`<div style="position:relative;flex:none;width:${CELL}px;height:${CELL}px">${itemHTML(item)}</div>`, from, boardEl.children[t], 0, () => { if(S.board[t] === item){ renderCell(t, {pop:true}); updateBadges(); } }); }
+  else renderCell(t, {pop:true});
+}
+function flushPending(){
+  let moved = false;
+  while(S.pending.length && S.board.some(x => !x)){ give(S.pending.shift()); moved = true; }
+  if(moved) updateBadges();
+}
+function discover(it, i){
+  if(!it || it.g) return;
+  const k = it.c+':'+it.l; if(S.found[k]) return;
+  S.found[k] = true;
+  if(it.c === 'energy' || it.l < 2) return;
+  const bonus = 2*it.l; S.coins += bonus;
+  if(i != null && boardEl.children[i]) setTimeout(() => floatText(cellRect(i), `New recipe! +${bonus}`), 250);
+  const c = it.c;
+  if(!S.chainsDone[c] && CHAINS[c].items.every((_,l) => S.found[c+':'+(l+1)])){
+    S.chainsDone[c] = true;
+    setTimeout(() => {
+      modal(`<div class="center"><div class="hero"><span style="font-size:72px;line-height:1">${CHAINS[c].items[7][0]}</span></div><h2>${CHAINS[c].name} page complete!</h2><p class="sub">You found every ${CHAINS[c].name.toLowerCase()} recipe. Pip packed you a Picnic Basket worth +150 energy.</p><button class="btn wide" data-act="close">Lovely</button></div>`,
+        {onClose: () => { give({c:'energy', l:3}, $('#info').getBoundingClientRect()); after(); }});
+      sfx.level();
+    }, 700);
+  }
+}
+
+// ─────────── actions ───────────
+function tapGen(i){
+  const g = S.board[i];
+  const el = boardEl.children[i].firstElementChild;
+  if(el){ el.classList.remove('press'); void el.offsetWidth; el.classList.add('press'); }
+  regen();
+  if(S.energy <= 0){ sfx.deny(); openEnergy(true); return; }
+  const t = nearestEmpty(i);
+  if(t < 0){ sfx.deny(); toast('The board is full. Merge, serve or sell to make room.'); return; }
+  spend(1); S.taps++; S.luck++;
+  const r = rand(), l = SPAWN[g.u].find(x => r < x[1])[0];
+  S.board[t] = {c:g.g, l}; discover(S.board[t], t);
+  renderCell(t, {from:i}); sfx.pop(l);
+  if(S.tut === 1 && g.g === 'bakery') S.tut = 2;
+  // rare golden snack
+  let forced = false;
+  if(S.tut === 5){ S.tutTaps++; forced = S.tutTaps >= 4 && S.rares === 0; }
+  const p = T.DROP_BASE + Math.max(0, S.luck - T.DROP_RAMP_AFTER)*T.DROP_RAMP;
+  if(S.tut >= 5 && (forced || S.luck >= T.DROP_PITY || rand() < p)){
+    const t2 = nearestEmpty(i);
+    if(t2 >= 0){
+      const q = rand(), lv = forced ? 1 : q < T.DROP_TIERS[0] ? 1 : q < T.DROP_TIERS[1] ? 2 : 3;
+      S.board[t2] = {c:'energy', l:lv}; S.luck = 0; S.rares++; discover(S.board[t2]);
+      setTimeout(() => rareFx(i, t2, lv), 120);
+    }
+  }
+  after();
+}
+function rareFx(from, t2, lv){
+  renderCell(t2, {from}); updateBadges();
+  const r = cellRect(t2), {e, n} = info('energy', lv);
+  const f = document.createElement('div'); f.className = 'flash';
+  f.style.setProperty('--x', (r.left + r.width/2)+'px'); f.style.setProperty('--y', (r.top + r.height/2)+'px');
+  document.body.appendChild(f); setTimeout(() => f.remove(), 750);
+  burst(t2, '#ffc83d', 18, 90);
+  const b = document.createElement('div'); b.className = 'banner';
+  b.innerHTML = `Rare find! ${e}<small>${esc(n)} · +${VAL[lv-1]} energy</small>`;
+  document.body.appendChild(b); setTimeout(() => b.remove(), 2050);
+  sfx.rare();
+  if(!S.seenRare){ S.seenRare = true; setTimeout(openRareIntro, 1500); }
+}
+function merge(a, b){
+  const it = S.board[b], l = it.l + 1;
+  S.board[a] = null; S.board[b] = {c:it.c, l};
+  if(a === sel) sel = b;
+  renderCell(a); renderCell(b, {pop:true}); setSel(b);
+  burst(b, it.c === 'energy' ? '#ffc83d' : 'rgba(255,90,95,.85)', l >= 6 ? 18 : 12, 40 + l*6);
+  sfx.merge(l);
+  discover(S.board[b], b);
+  const now = Date.now(); combo = now - lastMerge < 1600 ? combo+1 : 1; lastMerge = now;
+  if(combo >= 3){ const bonus = combo-2; S.coins += bonus; floatText(cellRect(b), `Combo ×${combo} +${bonus}`, 'combo'); }
+  if(S.tut === 2 && it.c === 'bakery' && l === 2) S.tut = 3;
+  flushPending(); after();
+}
+function drink(i){
+  const it = S.board[i]; if(!it || it.c !== 'energy') return;
+  const v = VAL[it.l-1], r = cellRect(i);
+  S.board[i] = null; if(sel === i) sel = -1;
+  if(S.energy >= T.ENERGY_CAP) S.energyAt = Date.now();
+  S.energy += v; renderCell(i); setSel(-1);
+  fly(ico('i-bolt'), r, $('#en')); floatText(r, `+${v} energy`); sfx.drink();
+  flushPending(); after();
+}
+function sellSel(){
+  const it = S.board[sel]; if(!it || it.g || it.c === 'energy') return;
+  const v = Math.max(1, 2**(it.l-2)), i = sel;
+  lastSold = {i, it, v}; S.board[i] = null; S.coins += v;
+  floatText(cellRect(i), `+${v}`); renderCell(i); setSel(-1); sfx.coin();
+  toast(`Sold ${info(it.c, it.l).n} for ${v} coins`, 'Undo', 'undo');
+  flushPending(); after();
+}
+function undoSell(){
+  if(!lastSold) return;
+  const {i, it, v} = lastSold; lastSold = null; hideToast();
+  const t = S.board[i] ? nearestEmpty(i) : i;
+  if(t < 0 || S.coins < v) return;
+  S.coins -= v; S.board[t] = it; renderCell(t, {pop:true}); after();
+}
+function upgradeSel(){
+  const g = S.board[sel]; if(!g || !g.g || g.u >= 5) return;
+  const cost = T.UPGRADE_COST[g.u-1]; if(S.coins < cost) return;
+  S.coins -= cost; g.u++; renderCell(sel, {pop:true}); boardEl.children[sel].classList.add('sel');
+  burst(sel, '#ffc83d', 16, 70); sfx.level();
+  toast(`${CHAINS[g.g].genName} upgraded to level ${g.u}.`); after();
+}
+function serve(id){
+  const o = S.orders.find(x => x.id === id), counts = countBoard();
+  if(!o || !isReady(o, counts)) return;
+  const card = document.querySelector(`.order[data-oid="${id}"]`), cr = card.getBoundingClientRect();
+  o.items.forEach((it, k) => {
+    const list = counts[it.c+':'+it.l], j = list.findIndex(x => x !== sel), i = list.splice(j < 0 ? 0 : j, 1)[0];
+    const r = cellRect(i); S.board[i] = null; if(i === sel) setSel(-1); renderCell(i);
+    fly(`<span>${info(it.c, it.l).e}</span>`, r, card, k*90);
+  });
+  S.coins += o.coins; S.xp += o.stars; S.served++; S.progress++;
+  o.done = true;
+  setTimeout(() => { fly(ico('i-coin'), cr, $('#co')); fly(ico('i-star'), cr, $('#lv'), 120); sfx.coin(); }, 350);
+  if(o.bonus){ const b = o.bonus; setTimeout(() => give({c:'energy', l:b}, cr), 500); }
+  if(S.tut === 3) S.tut = 4;
+  setTimeout(() => {
+    const k = S.orders.indexOf(o);
+    if(k >= 0){ const n = makeOrder(); S.orders[k] = n; freshIds.add(n.id); after(); }
+  }, 1100);
+  checkLevel();
+  if(S.progress >= goalNow() && !arriving){ arriving = true; setTimeout(arrive, 1300); }
+  flushPending(); after();
+}
+function makeOrder(){
+  const d = S.tour > 1 ? Math.min(8, 4 + S.tour) : S.stop, lo = LO[d], hi = HI[d], r = rand();
+  const chains = S.tour > 1 ? FOOD : FOOD.filter(c => STOPS.slice(0, S.stop+1).some(s => s.unlock.includes(c)));
+  const n = d === 0 ? (r < .7 ? 1 : 2) : d < 3 ? (r < .45 ? 1 : 2) : (r < .3 ? 1 : r < .82 ? 2 : 3);
+  const newest = S.tour === 1 ? STOPS[S.stop].unlock.slice(-1)[0] : null;
+  const items = [];
+  for(let k=0;k<n;k++){
+    const c = k === 0 && newest && rand() < .5 ? newest : pick(chains);
+    let l = lo + Math.floor(rand()**1.5 * (hi-lo+1)); if(n === 3) l = Math.max(lo, l-1);
+    items.push({c, l});
+  }
+  items.sort((a,b) => b.l - a.l);
+  const coins = items.reduce((s,x) => s + Math.round(2.5*2**(x.l-1)) + 2, 0), stars = items.reduce((s,x) => s + x.l, 0);
+  const bonus = S.tut >= 99 && rand() < T.ORDER_BONUS ? (rand() < .85 ? 1 : 2) : 0;
+  const pool = PEOPLE[STOPS[S.stop].id], busy = S.orders.filter(Boolean).map(o => o.who[1]), free = pool.filter(p => !busy.includes(p[1]));
+  return {id:S.oid++, who:pick(free.length ? free : pool), items, coins, stars, bonus};
+}
+function checkLevel(){
+  while(S.xp >= need(S.level)){
+    S.xp -= need(S.level); S.level++;
+    const lv = S.level, coins = 30*lv, gifts = [];
+    if(lv <= 3 || lv % 3 === 0) gifts.push(1);
+    if(lv % 5 === 0) gifts.push(2);
+    S.coins += coins;
+    modal(`<div class="center"><div class="hero">${ico('i-star')}</div><h2>Level ${lv}!</h2><p class="sub">The café is getting famous.</p><div class="rws"><span class="rwc">${ico('i-coin')} +${coins}</span>${gifts.map(g => `<span class="rwc"><span>${CHAINS.energy.items[g-1][0]}</span> ${CHAINS.energy.items[g-1][1]}</span>`).join('')}</div><button class="btn wide" data-act="close">Yay</button></div>`,
+      {onClose: () => { gifts.forEach(g => give({c:'energy', l:g}, $('#lv').getBoundingClientRect())); after(); }});
+    setTimeout(sfx.level, 300);
+  }
+}
+function arrive(){
+  arriving = false;
+  const carry = Math.max(0, S.progress - goalNow());
+  let next = S.stop + 1;
+  if(next >= STOPS.length){ next = 0; S.tour++; }
+  S.stop = next; S.progress = carry;
+  const st = STOPS[next];
+  if(!S.visited.includes(st.id)) S.visited.push(st.id);
+  const coins = 100 + 50*next + (S.tour-1)*100, gens = S.tour === 1 ? st.unlock : [], snack = st.id === 'home' && S.tour === 1 ? 4 : 2;
+  S.coins += coins;
+  modal(postcardHTML(st, {coins, gens, snack}), {cls:'pc', dismiss:false, onClose: () => {
+    const from = $('#trip').getBoundingClientRect();
+    gens.forEach(g => give({g, u:1}, from));
+    give({c:'energy', l:snack}, from); after();
+  }});
+  sfx.level(); after();
+}
+
+// ─────────── rendering ───────────
+function renderOrders(){
+  const counts = countBoard();
+  $('#orders').innerHTML = S.orders.map(o => {
+    if(o.done) return `<div class="order served" data-oid="${o.id}"><div class="who"><span class="av">${o.who[0]}</span><span class="nm">${esc(o.who[1])}</span></div><div class="thx">${esc(STOPS[S.stop].thanks)}</div></div>`;
+    const ready = isReady(o, counts), used = {};
+    const wants = o.items.map(it => {
+      const k = it.c+':'+it.l; used[k] = (used[k]||0)+1;
+      const have = (counts[k]?.length || 0) >= used[k], x = info(it.c, it.l);
+      return `<button class="want${have ? ' have' : ''}" data-act="want" data-c="${it.c}" data-l="${it.l}" aria-label="${esc(x.n)}">${x.e}</button>`;
+    }).join('');
+    const gift = o.bonus ? `<span class="gift" aria-label="Bonus snack">${CHAINS.energy.items[o.bonus-1][0]}</span>` : '';
+    return `<div class="order${ready ? ' ready' : ''}${freshIds.has(o.id) ? ' new' : ''}" data-oid="${o.id}">${gift}<div class="who"><span class="av">${o.who[0]}</span><span class="nm">${esc(o.who[1])}</span></div><div class="wants">${wants}</div><div class="foot"><span class="rw">${ico('i-coin')}${o.coins}</span><span class="rw">${ico('i-star')}${o.stars}</span><button class="btn serve${ready ? '' : ' off'}" data-act="serve" data-oid="${o.id}">Serve</button></div></div>`;
+  }).join('');
+  freshIds.clear();
+}
+function renderHud(){
+  renderEnergy();
+  $('#coV').textContent = S.coins;
+  $('#lvV').textContent = S.level;
+  $('#lvF').style.width = Math.min(100, 100*S.xp/need(S.level))+'%';
+  const n = STOPS.length, pos = f => `calc(16px + (100% - 32px) * ${f})`, goal = goalNow();
+  const f = (S.stop + Math.min(1, S.progress/goal))/n, trip = $('#trip'), key = S.stop+'/'+S.tour;
+  if(trip.dataset.k !== key){
+    let h = `<div class="rail"></div><div class="done"></div>`;
+    STOPS.forEach((s, i) => {
+      const visited = S.tour > 1 || i <= S.stop, cur = i === S.stop, nx = i === S.stop+1;
+      h += `<i class="sd${visited ? ' v' : ''}" style="left:${pos(i/n)}"></i><span class="sl${cur ? ' cur' : nx ? ' nx' : ' far'}${i === 0 ? ' first' : ''}" data-n="${esc(s.name)}" style="left:${pos(i/n)}">${esc(s.name)}</span>`;
+    });
+    const endNx = S.stop === n-1;
+    h += `<i class="sd end" style="left:${pos(1)}"></i><span class="sl last${endNx ? ' nx' : ' far'}" data-n="Encore" style="left:${pos(1)}">Encore</span>`;
+    h += `<svg class="bal" style="left:${pos(f)}" aria-hidden="true"><use href="#bal"/></svg>`;
+    trip.innerHTML = h; trip.dataset.k = key;
+  }
+  const nxl = trip.querySelector('.sl.nx'); if(nxl) nxl.textContent = `${nxl.dataset.n} ${S.progress}/${goal}`;
+  trip.querySelector('.done').style.width = `calc((100% - 32px) * ${f})`;
+  trip.querySelector('.bal').style.left = pos(f);
+}
+const pipBox = txt => `<div class="ib-ic"><svg aria-hidden="true"><use href="#pip"/></svg></div><div class="ib-tx">${txt}</div>`;
+function tutText(){
+  if(S.tut === 1) return '<b>Pip, your co-pilot</b>Tap the mixing bowl to bake. Each tap uses 1 energy.';
+  if(S.tut === 2){ const w = S.board.filter(x => x && !x.g && x.c === 'bakery' && x.l === 1).length; return w >= 2 ? '<b>Now merge</b>Drag one wheat onto the other to turn them into a flatbread.' : '<b>One more</b>Tap the mixing bowl again for another wheat.'; }
+  if(S.tut === 3) return document.querySelector('.order.ready') ? '<b>Order up!</b>Tap Serve to hand it over.' : '<b>Almost</b>Make the flatbread Amélie is asking for.';
+  return `<b>That's the whole recipe</b>Every order fills the balloon. ${STOPS[0].goal} orders and we fly to Kyoto!`;
+}
+function renderInfo(){
+  const box = $('#info'), coaching = S.tut > 0 && S.tut < 5;
+  box.classList.toggle('coach', coaching);
+  if(coaching){ box.innerHTML = pipBox(tutText()) + (S.tut === 4 ? `<div class="ib-act"><button class="btn" data-act="tut-ok">Let's go</button></div>` : ''); return; }
+  if(spec){
+    const x = info(spec.c, spec.l), path = x.ch.items.slice(0, spec.l).map(y => y[0]).join('<i class="arr">›</i>');
+    box.innerHTML = `<div class="ib-ic" style="background:${x.ch.tint}">${x.e}</div><div class="ib-tx"><b>${esc(x.n)}</b>${x.ch.name}, level ${spec.l}. Tap the ${x.ch.genName} ${x.ch.gen} and merge up:<br>${path}</div>`;
+    return;
+  }
+  const it = sel >= 0 ? S.board[sel] : null;
+  if(!it){
+    const goal = goalNow(), left = goal - S.progress, ns = nextStop();
+    const where = ns ? `${left} more order${left === 1 ? '' : 's'} until we fly to ${ns.name}.` : `${left} more order${left === 1 ? '' : 's'} until the encore tour begins.`;
+    const msg = S.energy <= 0 ? 'Out of energy. Tap the energy pill to see your snacks and refill time.' : document.querySelector('.order.ready') ? 'An order is ready. Tap Serve!' : TIPS[tipI % TIPS.length];
+    box.innerHTML = pipBox(`<b>${esc(where)}</b>${msg}${S.pending.length ? `<br><span class="chip">${S.pending.length} gift${S.pending.length > 1 ? 's' : ''} waiting for space</span>` : ''}`);
+    return;
+  }
+  if(it.g){
+    const ch = CHAINS[it.g], cost = T.UPGRADE_COST[it.u-1];
+    box.innerHTML = `<div class="ib-ic" style="background:${ch.tint}">${ch.gen}</div><div class="ib-tx"><b>${ch.genName}, level ${it.u}</b>Makes ${ch.name.toLowerCase()} items for 1 energy each.${it.u < 5 ? ' Upgrading makes higher levels appear more often.' : ' Fully upgraded.'}</div>` +
+      (it.u < 5 ? `<div class="ib-act"><button class="btn gold" data-act="upgrade" aria-label="Upgrade for ${cost} coins"${S.coins < cost ? ' disabled' : ''}>${ico('i-coin')} ${cost}</button></div>` : '');
+    return;
+  }
+  const x = info(it.c, it.l);
+  if(it.c === 'energy'){
+    const nx = it.l < 4 ? CHAINS.energy.items[it.l] : null;
+    box.innerHTML = `<div class="ib-ic" style="background:linear-gradient(150deg,#fff6cf,#ffc83d)">${x.e}</div><div class="ib-tx"><b>${esc(x.n)}</b>Golden snack, +${VAL[it.l-1]} energy. Never spoils.${nx ? ` Merge two into a ${nx[1]} (+${VAL[it.l]}).` : ' The biggest snack there is.'}</div><div class="ib-act"><button class="btn gold" data-act="drink">Drink +${VAL[it.l-1]}</button></div>`;
+    return;
+  }
+  const m = maxL(it.c), nx = it.l < m ? x.ch.items[it.l] : null, known = nx && S.found[it.c+':'+(it.l+1)];
+  const wanted = S.orders.some(o => !o.done && o.items.some(y => y.c === it.c && y.l === it.l));
+  box.innerHTML = `<div class="ib-ic" style="background:${x.ch.tint}">${x.e}</div><div class="ib-tx"><b>${esc(x.n)}</b>${x.ch.name}, level ${it.l} of ${m}. ${nx ? (known ? `Merge two to make ${nx[1]}.` : 'Merge two to discover something new.') : 'Top of the recipe!'}${wanted ? ' An order wants this.' : ''}</div><div class="ib-act"><button class="btn alt" data-act="sell">Sell ${ico('i-coin')} ${Math.max(1, 2**(it.l-2))}</button></div>`;
+}
+function coach(){
+  const box = $('#coach');
+  if(mOpen || S.tut < 1 || S.tut > 3){ box.innerHTML = ''; return; }
+  let h = '';
+  const ringAt = r => `<div class="tapring" style="left:${r.left + r.width/2}px;top:${r.top + r.height/2}px"></div>`;
+  if(S.tut === 1 || S.tut === 2){
+    const w = S.board.map((x,i) => x && !x.g && x.c === 'bakery' && x.l === 1 ? i : -1).filter(i => i >= 0);
+    if(S.tut === 2 && w.length >= 2){
+      const a = cellRect(w[w.length-1]), b = cellRect(w[0]);
+      h = `<div class="dragdot" style="left:${a.left + a.width/2}px;top:${a.top + a.height/2}px;--dx:${b.left - a.left}px;--dy:${b.top - a.top}px"></div>`;
+    } else { const g = S.board.findIndex(x => x && x.g === 'bakery'); if(g >= 0) h = ringAt(cellRect(g)); }
+  }
+  if(S.tut === 3){ const b = document.querySelector('.order.ready .serve'); if(b) h = ringAt(b.getBoundingClientRect()); }
+  box.innerHTML = h;
+}
+function after(){
+  updateBadges(); renderOrders(); renderHud(); renderInfo(); coach(); saveSoon();
+}
+
+// ─────────── sheets ───────────
+const mq = []; let mOpen = null;
+function modal(html, opts={}){ mq.push({html, opts}); if(!mOpen) nextModal(); }
+function nextModal(){
+  const m = mq.shift(), box = $('#modal');
+  if(!m){ mOpen = null; box.classList.remove('on'); box.innerHTML = ''; coach(); return; }
+  mOpen = m; box.innerHTML = `<div class="sheet ${m.opts.cls || ''}" role="dialog" aria-modal="true">${m.html}</div>`;
+  box.classList.add('on'); coach();
+  if(m.opts.onOpen) m.opts.onOpen(box);
+}
+function closeModal(){ const m = mOpen; mOpen = null; if(m && m.opts.onClose) m.opts.onClose(); nextModal(); }
+
+function openIntro(){
+  modal(`<div class="hero"><svg class="ibal" aria-hidden="true"><use href="#bal"/></svg></div><h1>Spoon &amp; Compass</h1><p>A little café in a hot-air balloon is ready for its first flight around the world's kitchens. Bake, merge, serve, and collect a postcard from every city.</p><label for="nm">What should Pip call you, chef?</label><input id="nm" maxlength="20" autocomplete="off" value="${esc(S.name || PERSONAL.name)}" placeholder="Your name"><button class="btn wide" data-act="start">Take off</button><p class="fine" style="margin-top:12px">No ads and nothing to buy.</p>`, {cls:'intro', dismiss:false});
+}
+function startGame(){
+  const v = ($('#nm')?.value || '').trim();
+  S.name = v || 'Chef'; S.tut = 1; S.daily.last = today(); S.energyAt = Date.now();
+  closeModal(); after(); save();
+}
+function openRareIntro(){
+  modal(`<div class="center"><h2>A rare golden snack!</h2><p class="sub">Golden snacks are packed with energy and never spoil. Tap one twice to drink it, or save it for later.</p><div class="ladder">${CHAINS.energy.items.map((x,k) => `<div><span>${x[0]}</span><b>+${VAL[k]}</b></div>`).join('<i>›</i>')}</div><p>Two of the same snack merge into the next one, which is worth more than drinking both. They turn up now and then when you tap a pantry, ride along on some orders, and wait for you in every new city.</p><button class="btn wide" data-act="close">Lovely</button></div>`,
+    {onClose: () => { if(S.tut === 5) S.tut = 99; after(); }});
+}
+function openEnergy(empty){
+  regen();
+  const snacks = S.board.map((x,i) => x && x.c === 'energy' ? i : -1).filter(i => i >= 0);
+  const full = S.energy >= T.ENERGY_CAP, fullAt = S.energyAt + (T.ENERGY_CAP - S.energy)*T.REGEN_SEC*1000;
+  const per = T.REGEN_SEC % 60 ? `${T.REGEN_SEC} seconds` : `${T.REGEN_SEC/60} minute${T.REGEN_SEC === 60 ? '' : 's'}`;
+  let h = `<div class="center"><div class="hero">${ico('i-bolt')}</div><h2>${empty ? 'Out of energy' : S.energy+' energy'}</h2><p class="sub">${full ? `Your tank is full. Energy from snacks can go past ${T.ENERGY_CAP} and stays until you use it.` : `+1 every ${per}. Full again around ${clock(fullAt)}.`}</p></div>`;
+  h += snacks.length
+    ? `<h3>Snacks on your board</h3><div class="snacks">${snacks.map(i => { const it = S.board[i], x = CHAINS.energy.items[it.l-1]; return `<button class="snack" data-act="drinkAt" data-i="${i}"><span>${x[0]}</span><b>+${VAL[it.l-1]}</b><small>Drink</small></button>`; }).join('')}</div>`
+    : `<p>No golden snacks saved right now. They turn up now and then from pantries, ride along on some orders, and arrive with every new city.</p>`;
+  h += `<div class="ladder">${CHAINS.energy.items.map((x,k) => `<div class="${S.found['energy:'+(k+1)] ? '' : 'q'}"><span>${x[0]}</span><b>+${VAL[k]}</b></div>`).join('<i>›</i>')}</div><p class="fine center">Snacks never spoil, and merging two beats drinking both. While you wait, serve what's ready, sell extras or browse the recipe book.</p><button class="btn wide" data-act="close">Back to the kitchen</button>`;
+  modal(h);
+}
+function openBook(){
+  const total = FOOD.length*8, got = FOOD.reduce((s,c) => s + CHAINS[c].items.filter((_,l) => S.found[c+':'+(l+1)]).length, 0);
+  let h = `<h2>Recipe book</h2><p class="sub">${got} of ${total} recipes found. Fill a page to earn a Picnic Basket.</p>`;
+  FOOD.forEach(c => {
+    const ch = CHAINS[c], st = STOPS.find(s => s.unlock.includes(c)), open = S.tour > 1 || STOPS.indexOf(st) <= S.stop;
+    const n = ch.items.filter((_,l) => S.found[c+':'+(l+1)]).length;
+    h += `<section class="pg"><div class="pgh"><span class="pgg" style="--tint:${ch.tint}">${ch.gen}</span><b>${ch.name}</b><span>${open ? (S.chainsDone[c] ? 'Complete' : `${n} of 8`) : `Opens in ${st.name}`}</span></div><div class="rrow">${ch.items.map((x,l) => { const f = S.found[c+':'+(l+1)]; return `<div class="rt${f ? '' : ' q'}"><span>${x[0]}</span><small>${f ? esc(x[1]) : '?'}</small></div>`; }).join('')}</div></section>`;
+  });
+  h += `<section class="pg"><div class="pgh"><span class="pgg" style="--tint:#ffe58a">✨</span><b>Golden snacks</b><span>${S.rares} rare find${S.rares === 1 ? '' : 's'}</span></div><div class="ladder" style="justify-content:flex-start">${CHAINS.energy.items.map((x,k) => `<div class="${S.found['energy:'+(k+1)] ? '' : 'q'}"><span>${x[0]}</span><b>+${VAL[k]}</b></div>`).join('<i>›</i>')}</div></section><button class="btn wide" data-act="close">Close</button>`;
+  modal(h, {cls:'wide'});
+}
+function postcardHTML(st, rw){
+  const note = (PERSONAL.notes && PERSONAL.notes[st.id]) || '', d = new Date();
+  const date = d.toLocaleDateString([], {day:'numeric', month:'short', year:'numeric'});
+  const encore = rw && S.tour > 1 ? `<p class="sub center" style="margin:10px 0 0">Encore tour ${S.tour}: back in ${esc(st.name)}, with bigger orders and bigger tips.</p>` : '';
+  let h = `<div class="card" style="--a:${st.sky[0]};--b:${st.sky[1]}"><div class="pcart"><div class="gf">Greetings from<b>${esc(st.name)}</b></div><svg class="pbal" aria-hidden="true"><use href="#bal"/></svg><span class="land">${st.land}</span></div><div class="pcnote"><div class="pstamp">${st.unlock[0] ? CHAINS[st.unlock[0]].items[3][0] : '💌'}</div><div class="pmark">${esc(st.name)}<br>${esc(date)}</div><p class="hand">${esc(note)}</p><p class="sig">${esc(PERSONAL.from || 'Pip')}</p><p class="to">To: ${esc(S.name || 'Chef')}</p></div></div>${encore}`;
+  if(rw){
+    h += `<div class="rws"><span class="rwc">${ico('i-coin')} +${rw.coins}</span>${rw.gens.map(g => `<span class="rwc"><span>${CHAINS[g].gen}</span> New pantry: ${CHAINS[g].genName}</span>`).join('')}<span class="rwc"><span>${CHAINS.energy.items[rw.snack-1][0]}</span> ${CHAINS.energy.items[rw.snack-1][1]} (+${VAL[rw.snack-1]})</span></div><button class="btn wide" data-act="close">Unpack</button>`;
+  } else h += `<button class="btn wide" data-act="close">Back to the passport</button>`;
+  return h;
+}
+function openPassport(){
+  const got = FOOD.reduce((s,c) => s + CHAINS[c].items.filter((_,l) => S.found[c+':'+(l+1)]).length, 0);
+  let h = `<h2>Passport</h2><p class="sub">${S.tour > 1 ? `Encore tour ${S.tour}. ` : ''}${S.visited.length} of ${STOPS.length} stamps. Tap a stamp to reread its postcard.</p><div class="stamps">${STOPS.map((s,i) => {
+    const v = S.visited.includes(s.id);
+    return `<button class="stamp${v ? ' v' : ''}" style="--a:${s.sky[0]};--b:${s.sky[1]}" ${v ? `data-act="card" data-s="${i}"` : 'disabled'}><span>${v ? s.land : '✈︎'}</span><b>${s.name}</b><small>${v ? 'Postcard' : 'Not yet'}</small></button>`;
+  }).join('')}</div><div class="statg"><div class="stt"><b>${S.served}</b><span>orders served</span></div><div class="stt"><b>${got}</b><span>recipes found</span></div><div class="stt"><b>${S.rares}</b><span>rare finds</span></div><div class="stt"><b>${S.level}</b><span>café level</span></div></div><button class="btn wide" data-act="close">Close</button>`;
+  modal(h);
+}
+let resetArm = 0, restoreArm = 0;
+function encodeSave(){
+  const b = new TextEncoder().encode(JSON.stringify(S)); let s = '';
+  for(let i=0;i<b.length;i++) s += String.fromCharCode(b[i]);
+  return 'SC1-' + btoa(s);
+}
+function decodeSave(code){
+  try{
+    const s = atob(String(code).trim().replace(/^SC1-/, '').replace(/\s+/g, '')), b = new Uint8Array(s.length);
+    for(let i=0;i<s.length;i++) b[i] = s.charCodeAt(i);
+    const o = JSON.parse(new TextDecoder().decode(b));
+    return o && o.v === 1 && Array.isArray(o.board) && o.board.length === N && Array.isArray(o.orders) ? o : null;
+  }catch(e){ return null; }
+}
+async function copyBackup(){
+  const code = encodeSave();
+  try{ await navigator.clipboard.writeText(code); toast('Backup code copied. Paste it into Notes to keep it safe.'); }
+  catch(e){
+    const bk = $('#bk'); if(!bk) return;
+    bk.innerHTML = `<p class="fine" style="margin-top:10px">Copying isn't allowed here, so select the code below and copy it.</p><textarea id="bkOut" readonly></textarea>`;
+    const t = $('#bkOut'); t.value = code; t.focus(); t.select();
+  }
+}
+function restoreFromCode(btn){
+  const o = decodeSave(($('#bkIn')?.value || ''));
+  if(!o){ restoreArm = 0; toast("That code doesn't look right. Copy the whole thing, starting with SC1-."); return; }
+  if(Date.now() - restoreArm > 6000){
+    restoreArm = Date.now();
+    const st = STOPS[o.stop] || STOPS[0];
+    btn.textContent = `Replace this trip with level ${o.level || 1} in ${st.name}?`; btn.classList.add('danger'); return;
+  }
+  restoreArm = 0; mq.length = 0; mOpen = null; $('#modal').classList.remove('on');
+  S = migrate(o); S.orders = S.orders.map(x => x.done ? makeOrder() : x); while(S.orders.length < 3) S.orders.push(makeOrder());
+  sel = -1; spec = null; dailyOpen = false; arriving = false;
+  buildBoard(); after(); save(); toast('Trip restored. Welcome back aboard!');
+}
+function openSettings(){
+  const per = T.REGEN_SEC % 60 ? `${T.REGEN_SEC} seconds` : `${T.REGEN_SEC/60} minutes`;
+  modal(`<h2>Settings</h2><label for="setName">Name on your postcards</label><input id="setName" maxlength="20" value="${esc(S.name)}" autocomplete="off">
+  <div class="setrow"><span>Sound</span><button class="btn alt" data-act="sound">${S.muted ? 'Off' : 'On'}</button></div>
+  <div class="setrow"><span>Progress</span><span class="fine" id="saveWhere">${cloud.ready ? 'Saved on this device and to your account' : 'Saved on this device only'}</span></div>
+  <h3>Backup code</h3><p class="fine">One code holds your whole trip. Keep a copy in Notes now and then, or paste it on another device to carry on there.</p>
+  <div class="bkrow"><button class="btn alt" data-act="backup">Copy backup code</button><button class="btn alt" data-act="restoreOpen">Restore from a code</button></div><div id="bk"></div>
+  <h3>How to play</h3><ul class="how"><li>Tap a pantry to make an ingredient. Each tap uses 1 energy.</li><li>Drag two identical items together to merge them into something better.</li><li>Serve orders for coins and stars. Enough orders fly the balloon to the next city.</li><li>Golden snacks are rare energy boosts that never spoil. Tap one twice to drink it, or merge two for more.</li><li>Energy refills by 1 every ${per}, up to ${T.ENERGY_CAP}.</li></ul>
+  <div class="setrow"><span>Start over</span><button class="btn alt" data-act="reset" id="resetBtn">Erase progress</button></div>
+  <button class="btn wide" data-act="close">Done</button>`, {onClose: () => { const v = ($('#setName')?.value || '').trim(); if(v) S.name = v; saveSoon(); }});
+}
+function checkDaily(){
+  if(S.tut < 99 || dailyOpen || S.daily.last === today()) return;
+  dailyOpen = true;
+  const d = S.daily.day % 7, rw = DAILY[d];
+  const show = r => r.coins ? `<span>${ico('i-coin')}</span>${r.coins}` : `<span>${CHAINS.energy.items[r.e-1][0]}</span>${r.n ? '×'+r.n : '+'+VAL[r.e-1]}`;
+  modal(`<div class="center"><div class="hero"><svg class="pipbig" aria-hidden="true"><use href="#pip"/></svg></div><h2>Morning mail!</h2><p class="sub">Pip brings a gift every day you visit. Skip a day and nothing is lost.</p><div class="days">${DAILY.map((r,k) => `<div class="day${k < d ? ' done' : ''}${k === d ? ' now' : ''}">${show(r)}<small>Day ${k+1}</small></div>`).join('')}</div><button class="btn wide" data-act="close">Open the gift</button></div>`,
+    {dismiss:false, onClose: () => {
+      S.daily.last = today(); S.daily.day++; dailyOpen = false;
+      const from = $('#info').getBoundingClientRect();
+      if(rw.coins){ S.coins += rw.coins; fly(ico('i-coin'), from, $('#co')); sfx.coin(); }
+      if(rw.e) for(let k=0;k<(rw.n||1);k++) give({c:'energy', l:rw.e}, from);
+      after();
+    }});
+}
+
+// ─────────── input ───────────
+function tapCell(i){
+  const it = S.board[i];
+  spec = null;
+  if(!it){ setSel(-1); renderInfo(); return; }
+  if(it.g){ setSel(i); tapGen(i); return; }
+  if(it.c === 'energy' && sel === i){ drink(i); return; }
+  setSel(i); renderInfo();
+}
+let hov = -1;
+function setHov(t){
+  if(hov === t) return;
+  if(hov >= 0) boardEl.children[hov].classList.remove('hov','can');
+  hov = t;
+  if(t >= 0 && t !== drag.i){ const c = boardEl.children[t]; c.classList.add('hov'); if(canMerge(S.board[drag.i], S.board[t])) c.classList.add('can'); }
+}
+boardEl.addEventListener('pointerdown', e => {
+  audio(); lastAct = Date.now();
+  if(drag) return;
+  const i = cellAt(e.clientX, e.clientY); if(i < 0) return;
+  drag = {i, x0:e.clientX, y0:e.clientY, id:e.pointerId, moved:false, has:!!S.board[i], ghost:null};
+  try{ boardEl.setPointerCapture(e.pointerId); }catch(err){}
+});
+boardEl.addEventListener('pointermove', e => {
+  if(!drag || e.pointerId !== drag.id || !drag.has) return;
+  if(!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 8){
+    drag.moved = true;
+    const src = boardEl.children[drag.i].firstElementChild;
+    if(!src){ drag.has = false; return; }
+    const g = document.createElement('div'); g.className = 'ghost'; g.innerHTML = itemHTML(S.board[drag.i]);
+    fx.appendChild(g); drag.ghost = g; src.classList.add('lift');
+  }
+  if(drag.moved && drag.ghost){
+    drag.ghost.style.transform = `translate(${e.clientX - CELL/2}px,${e.clientY - CELL/2}px) scale(1.15)`;
+    setHov(cellAt(e.clientX, e.clientY));
+  }
+});
+function endDrag(e, cancel){
+  if(!drag || e.pointerId !== drag.id) return;
+  audio();
+  const d = drag; drag = null;
+  if(d.ghost) d.ghost.remove();
+  if(hov >= 0){ boardEl.children[hov].classList.remove('hov','can'); hov = -1; }
+  const src = boardEl.children[d.i].firstElementChild; if(src) src.classList.remove('lift');
+  if(cancel) return;
+  if(!d.moved){ tapCell(d.i); return; }
+  const a = d.i, b = cellAt(e.clientX, e.clientY);
+  if(b < 0 || b === a) return;
+  const A = S.board[a], B = S.board[b];
+  if(canMerge(A, B)){ merge(a, b); return; }
+  S.board[b] = A; S.board[a] = B || null;
+  renderCell(a, B ? {pop:true} : null); renderCell(b);
+  setSel(b); after();
+}
+boardEl.addEventListener('pointerup', e => endDrag(e, false));
+boardEl.addEventListener('pointercancel', e => endDrag(e, true));
+boardEl.addEventListener('contextmenu', e => e.preventDefault());
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  audio(); lastAct = Date.now();
+  const a = b.dataset.act;
+  if(a === 'serve') serve(+b.dataset.oid);
+  else if(a === 'want'){ spec = {c:b.dataset.c, l:+b.dataset.l}; setSel(-1); spec = {c:b.dataset.c, l:+b.dataset.l}; renderInfo(); }
+  else if(a === 'sell') sellSel();
+  else if(a === 'drink') drink(sel);
+  else if(a === 'drinkAt'){ const i = +b.dataset.i; closeModal(); drink(i); }
+  else if(a === 'upgrade') upgradeSel();
+  else if(a === 'undo') undoSell();
+  else if(a === 'close') closeModal();
+  else if(a === 'start') startGame();
+  else if(a === 'tut-ok'){ S.tut = 5; S.tutTaps = 0; after(); }
+  else if(a === 'book') openBook();
+  else if(a === 'passport') openPassport();
+  else if(a === 'settings') openSettings();
+  else if(a === 'energy') openEnergy(false);
+  else if(a === 'card'){ const st = STOPS[+b.dataset.s]; closeModal(); modal(postcardHTML(st, null), {cls:'pc', onClose: () => setTimeout(openPassport, 0)}); }
+  else if(a === 'backup') copyBackup();
+  else if(a === 'restoreOpen'){ const bk = $('#bk'); if(bk) bk.innerHTML = `<label for="bkIn">Paste a backup code</label><textarea id="bkIn" placeholder="SC1-..." autocomplete="off" spellcheck="false"></textarea><button class="btn" data-act="restore">Restore this trip</button>`; $('#bkIn')?.focus(); }
+  else if(a === 'restore') restoreFromCode(b);
+  else if(a === 'sound'){ S.muted = !S.muted; b.textContent = S.muted ? 'Off' : 'On'; saveSoon(); }
+  else if(a === 'reset'){
+    if(Date.now() - resetArm > 4000){ resetArm = Date.now(); b.textContent = 'Tap again to erase'; b.classList.add('danger'); return; }
+    resetArm = 0; mq.length = 0; mOpen = null; $('#modal').classList.remove('on');
+    S = fresh(); sel = -1; spec = null; buildBoard(); save(); after(); openIntro();
+  }
+});
+$('#modal').addEventListener('click', e => { if(e.target.id === 'modal' && mOpen && mOpen.opts.dismiss !== false) closeModal(); });
+document.addEventListener('keydown', e => {
+  if(e.key === 'Enter' && e.target.id === 'nm') startGame();
+  if(e.key === 'Escape' && mOpen && mOpen.opts.dismiss !== false) closeModal();
+});
+
+// ─────────── idle hints and clock ───────────
+function hint(){
+  if(mOpen || drag || S.tut < 5) return;
+  let pair = null;
+  if(S.energy <= 0){ const i = S.board.findIndex(x => x && x.c === 'energy'); if(i >= 0) pair = [i]; }
+  if(!pair){
+    const seen = {};
+    for(let i=0;i<N;i++){ const x = S.board[i]; if(!x || x.g || x.l >= maxL(x.c)) continue; const k = x.c+':'+x.l; if(seen[k] != null){ pair = [seen[k], i]; break; } seen[k] = i; }
+  }
+  (pair || []).forEach(i => { const el = boardEl.children[i].firstElementChild; if(el){ el.classList.remove('wig'); void el.offsetWidth; el.classList.add('wig'); } });
+}
+let tickN = 0;
+function tick(){
+  tickN++;
+  const add = regen();
+  if(add){ renderHud(); saveSoon(); } else renderEnergy();
+  if(Date.now() - lastAct > 9000){ hint(); lastAct = Date.now(); }
+  if(tickN % 20 === 0 && sel < 0 && !spec && S.tut >= 99){ tipI++; renderInfo(); }
+  if(!mOpen) checkDaily();
+}
+
+// ─────────── layout ───────────
+function layout(){
+  const w = $('#boardWrap'), W = w.clientWidth, H = w.clientHeight;
+  CELL = Math.max(24, Math.floor(Math.min((W-20)/T.COLS, (H-30)/T.ROWS)));
+  document.documentElement.style.setProperty('--cell', CELL+'px');
+  if(S) coach();
+}
+const ro = new ResizeObserver(layout); ro.observe($('#boardWrap'));
+
+// ─────────── saving ───────────
+let saveT = 0;
+function saveSoon(){ clearTimeout(saveT); saveT = setTimeout(save, 400); }
+function save(){
+  if(!S || S.tut === 0) return;
+  S.savedAt = Date.now();
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
+  cloudQueue();
+}
+const cloud = {doc:null, ready:false, busy:false, dirty:false, last:0, t:0};
+async function cloudInit(){
+  try{
+    const use = window.claude && window.claude.use; if(!use) return;
+    const db = await window.claude.use('db'); if(!db) return;
+    const user = await window.claude.use('user'); if(!user) return;
+    const id = await user.id(); if(!id) return;
+    cloud.doc = db.collection('data/users/'+id).doc('save');
+    const snap = await Promise.race([cloud.doc.get(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000))]);
+    if(snap.exists){
+      const d = snap.data(); let st = null;
+      try{ st = d && d.state ? JSON.parse(d.state) : null; }catch(e){}
+      if(st && st.board && (st.savedAt || 0) > (S.savedAt || 0)) adopt(st);
+    } else if(snap.metadata && snap.metadata.fromCache) return;
+    cloud.ready = true; if(S.savedAt) cloudQueue();
+    const sw = $('#saveWhere'); if(sw) sw.textContent = 'Saved on this device and to your account';
+  }catch(e){ /* stay on this device only */ }
+}
+function cloudQueue(){
+  if(!cloud.ready) return;
+  cloud.dirty = true;
+  if(cloud.busy || cloud.t) return;
+  cloud.t = setTimeout(cloudWrite, Math.max(0, 5000 - (Date.now() - cloud.last)));
+}
+async function cloudWrite(){
+  cloud.t = 0; if(!cloud.dirty) return;
+  cloud.busy = true; cloud.dirty = false;
+  try{ await cloud.doc.set({state:JSON.stringify(S), savedAt:S.savedAt}); }catch(e){}
+  cloud.last = Date.now(); cloud.busy = false;
+  if(cloud.dirty) cloudQueue();
+}
+function adopt(st){
+  S = migrate(st); sel = -1; spec = null; mq.length = 0; mOpen = null; dailyOpen = false; $('#modal').classList.remove('on');
+  S.orders = S.orders.map(o => o.done ? makeOrder() : o);
+  buildBoard(); after();
+  if(S.tut === 0) openIntro(); else { toast('Picked up your trip from your other device.'); checkDaily(); }
+}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden'){ save(); if(cloud.ready){ clearTimeout(cloud.t); cloud.t = 0; cloudWrite(); } } });
+
+// ─────────── boot ───────────
+function start(data){
+  let st = data && data.board ? data : null;
+  if(!st){ try{ st = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(e){ st = null; } }
+  S = st ? migrate(st) : fresh();
+  S.orders = S.orders.map(o => o.done ? makeOrder() : o);
+  while(S.orders.length < 3) S.orders.push(makeOrder());
+  if(S.tut > 0 && S.tut < 5 && S.tut !== 4 && !S.board.some(x => x && x.g === 'bakery')) S.tut = 5;
+  buildBoard(); layout();
+  const gained = regen();
+  after();
+  if(S.tut === 0) openIntro();
+  else {
+    if(gained >= 5) toast(`Welcome back! You recharged ${gained} energy while away.`);
+    if(S.progress >= goalNow()){ arriving = true; setTimeout(arrive, 600); }
+    checkDaily();
+  }
+  setInterval(tick, 1000);
+  if(window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => S);
+  cloudInit();
+}
+const hot = window.claude && window.claude.hot;
+if(hot && hot.ready) hot.ready(start); else start(hot && hot.data ? hot.data : {});
+
+// Home-screen version: cache the game for offline play and ask the browser to keep its save.
+if('serviceWorker' in navigator && window.top === window.self && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))){
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  try{ if(document.fonts && document.fonts.load) document.fonts.load('600 24px Caveat').catch(() => {}); }catch(e){}
+  try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }catch(e){}
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "Spoon & Compass",
+  "short_name": "Spoon & Compass",
+  "description": "A cozy merge-and-serve game about a café in a hot-air balloon.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#5bb8f0",
+  "theme_color": "#5bb8f0",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
