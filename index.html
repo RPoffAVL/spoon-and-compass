@@ -1058,6 +1058,7 @@ function openSettings(){
   <div class="setrow"><span id="mVolL">Music volume</span><input type="range" id="mVol" min="0.05" max="1" step="0.05" value="${S.musicVol}" aria-labelledby="mVolL"></div>
   <p class="fine">A slow lullaby for winding down. After a minute without a touch it fades away on its own, so you can drift off; touch anything to bring it back.</p>
   <div class="setrow"><span>Sound effects</span><button class="btn alt" data-act="sound">${S.muted ? 'Off' : 'On'}</button></div>
+  ${deskRowHTML() || '<div id="deskRow" hidden></div>'}
   <div class="setrow"><span>Progress</span><span class="fine" id="saveWhere">${cloud.ready ? 'Saved on this device and to your account' : 'Saved on this device only'}</span></div>
   <h3>Backup code</h3><p class="fine">One code holds your whole trip. Keep a copy in Notes now and then, or paste it on another device to carry on there.</p>
   <div class="bkrow"><button class="btn alt" data-act="backup">Copy backup code</button><button class="btn alt" data-act="restoreOpen">Restore from a code</button></div><div id="bk"></div>
@@ -1161,6 +1162,7 @@ document.addEventListener('click', e => {
   else if(a === 'restoreOpen'){ const bk = $('#bk'); if(bk) bk.innerHTML = `<label for="bkIn">Paste a backup code</label><textarea id="bkIn" placeholder="SC1-..." autocomplete="off" spellcheck="false"></textarea><button class="btn" data-act="restore">Restore this trip</button>`; $('#bkIn')?.focus(); }
   else if(a === 'restore') restoreFromCode(b);
   else if(a === 'sound'){ S.muted = !S.muted; b.textContent = S.muted ? 'Off' : 'On'; saveSoon(); }
+  else if(a === 'desk') deskAct();
   else if(a === 'music'){ S.music = !S.music; b.textContent = S.music ? 'On' : 'Off'; if(S.music) musicStart(); else musicStop(); saveSoon(); }
   else if(a === 'reset'){
     if(Date.now() - resetArm > 4000){ resetArm = Date.now(); b.textContent = 'Tap again to erase'; b.classList.add('danger'); return; }
@@ -1257,6 +1259,47 @@ function adopt(st){
 }
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden'){ save(); if(cloud.ready){ clearTimeout(cloud.t); cloud.t = 0; cloudWrite(); } } });
 
+// ─────────── computer app (installed from the Claude desktop app) ───────────
+const desk = {api:null, state:'unavailable'};
+async function desktopInit(){
+  try{
+    if(!(window.claude && window.claude.use)) return;
+    const d = await window.claude.use('desktop'); if(!d) return;
+    desk.api = d;
+    if(d.window && d.app){   // running as the installed app
+      desk.state = 'app';
+      const img = new Image();
+      img.onload = () => {
+        try{
+          const c = document.createElement('canvas'); c.width = c.height = 256;
+          const g = c.getContext('2d'); g.beginPath(); g.roundRect(6, 6, 244, 244, 52); g.clip(); g.drawImage(img, 6, 6, 244, 244);
+          d.app.dock.setIcon(c.toDataURL('image/png')).catch(() => {});
+        }catch(e){}
+      };
+      img.src = 'icons/icon-512.png';
+      // Same options on every load (different ones rebuild the window), and only when not already saved.
+      const want = {width:1100, height:760, minWidth:420, minHeight:600, backgroundColor:'#5bb8f0'};
+      const have = await d.window.getOptions().catch(() => null);
+      const same = have && have.options && Object.keys(want).every(k => have.options[k] === want[k]);
+      if(!same) d.window.setOptions(want).catch(() => {});
+    } else if(d.install){
+      desk.state = await d.install.state();
+      deskRow();
+    }
+  }catch(e){ /* not offered here */ }
+}
+function deskRowHTML(){
+  const open = desk.state === 'installed' && desk.api && desk.api.install.open;
+  if(desk.state !== 'available' && !open) return '';
+  return `<div class="setrow" id="deskRow"><span>Computer app<small class="fine" style="display:block;font-size:13px">Its own window and icon on this computer</small></span><button class="btn alt" data-act="desk">${open ? 'Open app' : 'Install as app'}</button></div>`;
+}
+function deskRow(){ const r = $('#deskRow'), h = deskRowHTML(); if(r) r.outerHTML = h || '<div id="deskRow" hidden></div>'; }
+function deskAct(){   // straight from the click: install or open both need it
+  const i = desk.api && desk.api.install; if(!i) return;
+  const p = desk.state === 'installed' && i.open ? i.open() : i.request();
+  p.then(r => { if(r === 'installed') desk.state = 'installed'; deskRow(); }).catch(() => {});
+}
+
 // ─────────── boot ───────────
 function start(data){
   let st = data && data.board ? data : null;
@@ -1276,7 +1319,7 @@ function start(data){
   }
   setInterval(tick, 1000);
   if(window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => S);
-  cloudInit();
+  cloudInit(); desktopInit();
 }
 const hot = window.claude && window.claude.hot;
 if(hot && hot.ready) hot.ready(start); else start(hot && hot.data ? hot.data : {});
