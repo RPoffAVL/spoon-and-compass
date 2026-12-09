@@ -1,7 +1,7 @@
 // Offline support for the home-screen version of Spoon & Compass.
 // The game page is fetched fresh when online (so edits you publish arrive on the next launch)
 // and falls back to the cached copy when offline. Icons and fonts are served from cache.
-const CACHE = 'spoon-compass-v1';
+const CACHE = 'spoon-compass-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

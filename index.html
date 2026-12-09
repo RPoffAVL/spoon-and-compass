@@ -180,6 +180,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .center{text-align:center}
 .sheet input{width:100%;height:50px;margin:6px 0 4px;padding:0 14px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font:700 18px Nunito,sans-serif;-webkit-user-select:text;user-select:text}
 .sheet input:focus,.sheet textarea:focus{outline:none;border-color:var(--coral)}
+.sheet input[type=range]{width:min(240px,58%);height:34px;margin:0;padding:0;border:0;background:none;accent-color:var(--coral);cursor:pointer}
 .sheet textarea{display:block;width:100%;min-height:92px;margin:8px 0;padding:10px 12px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font:600 16px/1.3 Nunito,sans-serif;word-break:break-all;resize:vertical;-webkit-user-select:text;user-select:text}
 .bkrow{display:flex;flex-wrap:wrap;gap:8px}
 .sheet label{display:block;font-size:15px;color:var(--muted);margin-top:6px}
@@ -307,7 +308,9 @@ const PERSONAL = {
 const T = {
   COLS: 7, ROWS: 9,
   ENERGY_CAP: 100, REGEN_SEC: 90, START_COINS: 20,
-  DROP_BASE: 0.009, DROP_RAMP_AFTER: 40, DROP_RAMP: 0.002, DROP_PITY: 90, // rare snack chance per pantry tap
+  // Rare snack chance per pantry tap: about 1 in 36 taps on average, never more than 62 apart.
+  // (Was 0.009/40/0.002/90, about 1 in 50.) Much past 1 in 33, snacks repay every tap and energy stops mattering.
+  DROP_BASE: 0.013, DROP_RAMP_AFTER: 28, DROP_RAMP: 0.003, DROP_PITY: 62,
   DROP_TIERS: [0.78, 0.98],        // juice box below .78, sandwich below .98, basket above
   ORDER_BONUS: 0.10,               // share of orders that carry a snack
   UPGRADE_COST: [150, 400, 900, 2000]
@@ -385,7 +388,7 @@ function fresh(){
       {id:2, who:PEOPLE.paris[1], items:[{c:'orchard',l:2}], coins:8, stars:2, bonus:0},
       {id:3, who:PEOPLE.paris[2], items:[{c:'bakery',l:3}], coins:14, stars:3, bonus:0}],
     oid:4, stop:0, tour:1, progress:0, found:{'bakery:1':true,'orchard:1':true}, chainsDone:{}, luck:0,
-    taps:0, served:0, rares:0, daily:{last:'', day:0}, tut:0, tutTaps:0, seenRare:false, muted:false, visited:['paris'], pending:[]};
+    taps:0, served:0, rares:0, daily:{last:'', day:0}, tut:0, tutTaps:0, seenRare:false, muted:false, music:true, musicVol:.6, visited:['paris'], pending:[]};
 }
 function migrate(st){
   const f = fresh(), s = Object.assign(f, st);
@@ -398,12 +401,12 @@ function migrate(st){
 
 // ─────────── sound ───────────
 let ac = null;
-function audio(){
-  if(S && S.muted) return null;
+function ctx(){
   if(!ac){ try{ ac = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ return null; } }
-  if(ac.state === 'suspended') ac.resume().catch(()=>{});
+  if(ac.state !== 'running') ac.resume().catch(()=>{});   // also wakes iOS's "interrupted" state
   return ac;
 }
+function audio(){ return S && S.muted ? null : ctx(); }   // sound effects only; music has its own switch
 function tone(f, t0, dur, type='sine', vol=.12, f2){
   const a = audio(); if(!a) return;
   const t = a.currentTime + t0, o = a.createOscillator(), g = a.createGain();
@@ -421,6 +424,131 @@ const sfx = {
   deny: () => tone(190, 0, .16, 'sawtooth', .04, 130),
   drink: () => { tone(300, 0, .28, 'sine', .13, 900); tone(1200, .22, .15, 'triangle', .06); }
 };
+
+// ─────────── music ───────────
+// An original lullaby in F major, 3/4 at 56 bpm. Notes are MIDI numbers, played by a tiny synth.
+// Each bar: [bass, pad chord, arpeggio tones, melody as [eighth-note step 0-5, note, length in eighths]].
+const LULLABY = {
+  BPM: 56,
+  BARS: [
+    [41, [57,60,64],    [65,69,72,76],    [[0,72,3],[3,69,1],[4,67,2]]],   // Fmaj7
+    [50, [53,57,60,64], [62,65,69,72,76], [[0,69,4],[4,72,2]]],            // Dm9
+    [46, [57,62,65],    [62,65,69,72],    [[0,74,3],[3,72,1],[4,69,2]]],   // B♭maj7
+    [48, [55,58,65],    [60,65,67,70,72], [[0,67,6]]],                     // C9sus4
+    [45, [55,60,64],    [57,60,64,67,72], [[0,76,3],[3,74,1],[4,72,2]]],   // Am7
+    [50, [53,57,60],    [62,65,69,72],    [[0,74,2],[2,72,2],[4,69,2]]],   // Dm7
+    [43, [53,58,62],    [58,62,65,70],    [[0,70,3],[3,69,1],[4,67,2]]],   // Gm7
+    [48, [58,62,65],    [60,62,65,67,72], [[0,65,3],[3,67,3]]],            // C9sus4
+    [46, [57,60,65],    [58,62,65,69,72], [[0,69,3],[3,72,1],[4,74,2]]],   // B♭maj9
+    [45, [55,60,64],    [57,60,64,67,72], [[0,76,4],[4,74,2]]],            // Am7
+    [43, [53,58,62],    [55,58,62,65,69], [[0,74,3],[3,70,1],[4,69,2]]],   // Gm9
+    [41, [57,60,64],    [65,67,69,72,76], [[0,69,6]]],                     // Fmaj9
+    [46, [57,62,65],    [62,65,69,72,74], [[0,77,3],[3,76,1],[4,74,2]]],   // B♭maj7
+    [45, [55,60,64],    [64,67,69,72,76], [[0,72,4],[4,69,2]]],            // Am7
+    [43, [53,58,62],    [62,65,67,70,74], [[0,70,2],[2,69,2],[4,67,2]]],   // Gm7
+    [48, [53,55,60],    [60,65,67,72],    [[0,67,6]]]                      // Csus4, back to the top
+  ],
+  // Broken-chord patterns: index into the bar's arpeggio tones per eighth note, -1 rests.
+  ARPS: [[0,1,2,3,2,1], [0,2,1,3,2,-1], [0,-1,2,-1,3,-1], [0,2,3,-1,1,-1], [0,-1,-1,2,-1,-1]],
+  IDLE_MS: 60000, FADE_SEC: 45   // after a minute without a touch, fade out (before a 2-minute auto-lock)
+};
+// Passes of 16 bars rotate: 0 chords only, 1 flute melody, 2 music-box melody, 3 a sparse breather.
+const mus = {a:null, bus:null, out:null, on:false, timer:0, next:0, bar:0, step:0, pass:0, arp:null, idle:false, touch:Date.now()};
+const mVol = () => { const v = S ? S.musicVol : .6; return v*v*1.1; };   // squared so the slider feels even; default sits under the sound effects
+
+function musicGraph(a, dest){
+  const bus = a.createGain(), out = a.createGain(), lp = a.createBiquadFilter(), verb = a.createConvolver(), wet = a.createGain(), comp = a.createDynamicsCompressor();
+  lp.type = 'lowpass'; lp.frequency.value = 3600; lp.Q.value = .4;
+  const len = Math.floor(a.sampleRate*3.4), ir = a.createBuffer(2, len, a.sampleRate);   // a soft hall, made from fading noise
+  for(let ch = 0; ch < 2; ch++){ const d = ir.getChannelData(ch); for(let k = 0; k < len; k++) d[k] = (Math.random()*2-1) * (1-k/len)**2.6; }
+  verb.buffer = ir; wet.gain.value = .55;
+  comp.threshold.value = -20; comp.ratio.value = 3;
+  bus.connect(lp); lp.connect(out); lp.connect(verb); verb.connect(wet); wet.connect(out);
+  out.connect(comp); comp.connect(dest);
+  out.gain.value = 0;
+  return {bus, out};
+}
+function mNote(kind, midi, t, dur, vel){
+  const a = mus.a, f = 440*2**((midi-69)/12), g = a.createGain(), oscs = [];
+  const osc = (type, freq, dest) => { const o = a.createOscillator(); o.type = type; o.frequency.value = freq; o.connect(dest || g); oscs.push(o); return o; };
+  g.connect(mus.bus); g.gain.setValueAtTime(0, t);
+  let end;
+  if(kind === 'keys'){            // soft electric piano: a sine with a quickly fading FM shimmer
+    const c = osc('sine', f), m = osc('sine', f, null), mg = a.createGain();
+    m.disconnect(); m.connect(mg); mg.connect(c.frequency);
+    mg.gain.setValueAtTime(f*1.1, t); mg.gain.setTargetAtTime(f*.04, t, .18);
+    g.gain.linearRampToValueAtTime(vel, t+.012); g.gain.setTargetAtTime(vel*.35, t+.012, .45); g.gain.setTargetAtTime(0, t+dur, .55);
+    end = t + dur + 3;
+  }else if(kind === 'glass'){     // music box: pure tone plus a bright overtone that dies away first
+    const h = a.createGain(); osc('sine', f); osc('sine', f*4, h); h.connect(g);
+    h.gain.setValueAtTime(.22, t); h.gain.setTargetAtTime(0, t, .12);
+    g.gain.linearRampToValueAtTime(vel, t+.006); g.gain.setTargetAtTime(0, t+.006, .9);
+    end = t + 5;
+  }else if(kind === 'flute'){     // breathy sine with a slow, late vibrato
+    const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1700; lp.connect(g);
+    const s = osc('sine', f), tr = osc('triangle', f, lp), lfo = osc('sine', 4.6, null), dg = a.createGain();
+    lfo.disconnect(); lfo.connect(dg); dg.connect(s.frequency); dg.connect(tr.frequency);
+    dg.gain.setValueAtTime(0, t); dg.gain.linearRampToValueAtTime(f*.006, t+.7);
+    g.gain.linearRampToValueAtTime(vel, t+.14); g.gain.setTargetAtTime(vel*.8, t+.14, .5); g.gain.setTargetAtTime(0, t+dur, .32);
+    end = t + dur + 2;
+  }else if(kind === 'pad'){       // two slightly detuned triangles, slow swell
+    const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 760; lp.connect(g);
+    osc('triangle', f*1.003, lp); osc('triangle', f*.997, lp);
+    g.gain.linearRampToValueAtTime(vel, t+1.6); g.gain.setTargetAtTime(0, t+dur, 1.1);
+    end = t + dur + 6;
+  }else{                          // bass: round sine, with a little octave so small speakers can carry it
+    const h = a.createGain(); h.gain.value = .3; osc('sine', f); osc('sine', f*2, h); h.connect(g);
+    g.gain.linearRampToValueAtTime(vel, t+.06); g.gain.setTargetAtTime(vel*.5, t+.06, .9); g.gain.setTargetAtTime(0, t+dur, .7);
+    end = t + dur + 4;
+  }
+  oscs.forEach(o => { o.start(t); o.stop(end); });
+  oscs[0].onended = () => g.disconnect();
+}
+function musicStep(t, st){
+  const L = LULLABY, B = L.BARS[mus.bar], s = mus.step, kind = mus.pass % 4, hum = () => (rand()-.5)*.018;
+  if(s === 0){
+    mus.arp = kind === 0 ? pick([L.ARPS[2], L.ARPS[3], L.ARPS[4]]) : kind === 3 ? pick([L.ARPS[2], L.ARPS[4]]) : pick(L.ARPS);
+    B[1].forEach(n => mNote('pad', n, t, st*6 + .4, .026));
+    mNote('bass', B[0], t + hum(), st*6, .075);
+  }
+  const ix = mus.arp[s];
+  if(ix >= 0 && !(kind === 3 && rand() < .3)){
+    const tones = B[2], v = (s === 0 ? .06 : .045) * (kind === 1 || kind === 2 ? .7 : 1) * (.85 + rand()*.3);
+    mNote('keys', tones[ix % tones.length], t + hum(), st*1.6, v);
+  }
+  if(kind === 1 || kind === 2) for(const [ss, n, len] of B[3]) if(ss === s && rand() > .05)
+    mNote(kind === 1 ? 'flute' : 'glass', n, t + hum(), len*st, kind === 1 ? .04 : .065);
+  if(++mus.step === 6){ mus.step = 0; if(++mus.bar === L.BARS.length){ mus.bar = 0; mus.pass++; } }
+}
+function musicTick(){
+  if(!mus.on || !ac) return;
+  const idleFor = Date.now() - mus.touch;
+  if(!mus.idle && idleFor > LULLABY.IDLE_MS){   // she may be drifting off: let the music go quiet on its own
+    mus.idle = true;
+    const g = mus.out.gain, now = ac.currentTime; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + LULLABY.FADE_SEC);
+  }
+  if(document.hidden || ac.state !== 'running' || (mus.idle && idleFor > LULLABY.IDLE_MS + LULLABY.FADE_SEC*1000)) return;
+  const st = 60/LULLABY.BPM/2, now = ac.currentTime;
+  if(mus.next < now) mus.next = now + .12;   // after a pause, pick up gently instead of rushing to catch up
+  while(mus.next < now + .7){ musicStep(mus.next, st); mus.next += st; }
+}
+function musicFade(to, sec){ const g = mus.out.gain, now = mus.a.currentTime; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(to, now + sec); }
+function musicStart(){
+  const a = ctx(); if(!a || mus.on) return;
+  if(mus.a !== a){ mus.a = a; Object.assign(mus, musicGraph(a, a.destination)); }
+  mus.on = true; mus.idle = false; mus.next = 0; mus.bar = 0; mus.step = 0; mus.pass = 0;
+  musicFade(mVol(), 4);
+  clearInterval(mus.timer); mus.timer = setInterval(musicTick, 150); musicTick();
+}
+function musicStop(){ if(!mus.on) return; mus.on = false; clearInterval(mus.timer); musicFade(0, 1.2); }
+function musicWake(){   // any touch: unlock audio, start the music if it's on, and undo an idle fade
+  mus.touch = Date.now();
+  if(!S || !S.music) return;
+  if(!mus.on){ musicStart(); return; }
+  ctx();
+  if(mus.idle){ mus.idle = false; musicFade(mVol(), 3); musicTick(); }
+}
+['pointerdown','pointerup','keydown'].forEach(ev => document.addEventListener(ev, musicWake, true));
 
 // ─────────── energy ───────────
 function regen(){
@@ -926,7 +1054,10 @@ function restoreFromCode(btn){
 function openSettings(){
   const per = T.REGEN_SEC % 60 ? `${T.REGEN_SEC} seconds` : `${T.REGEN_SEC/60} minutes`;
   modal(`<h2>Settings</h2><label for="setName">Name on your postcards</label><input id="setName" maxlength="20" value="${esc(S.name)}" autocomplete="off">
-  <div class="setrow"><span>Sound</span><button class="btn alt" data-act="sound">${S.muted ? 'Off' : 'On'}</button></div>
+  <div class="setrow"><span>Music</span><button class="btn alt" data-act="music">${S.music ? 'On' : 'Off'}</button></div>
+  <div class="setrow"><span id="mVolL">Music volume</span><input type="range" id="mVol" min="0.05" max="1" step="0.05" value="${S.musicVol}" aria-labelledby="mVolL"></div>
+  <p class="fine">A slow lullaby for winding down. After a minute without a touch it fades away on its own, so you can drift off; touch anything to bring it back.</p>
+  <div class="setrow"><span>Sound effects</span><button class="btn alt" data-act="sound">${S.muted ? 'Off' : 'On'}</button></div>
   <div class="setrow"><span>Progress</span><span class="fine" id="saveWhere">${cloud.ready ? 'Saved on this device and to your account' : 'Saved on this device only'}</span></div>
   <h3>Backup code</h3><p class="fine">One code holds your whole trip. Keep a copy in Notes now and then, or paste it on another device to carry on there.</p>
   <div class="bkrow"><button class="btn alt" data-act="backup">Copy backup code</button><button class="btn alt" data-act="restoreOpen">Restore from a code</button></div><div id="bk"></div>
@@ -1030,11 +1161,17 @@ document.addEventListener('click', e => {
   else if(a === 'restoreOpen'){ const bk = $('#bk'); if(bk) bk.innerHTML = `<label for="bkIn">Paste a backup code</label><textarea id="bkIn" placeholder="SC1-..." autocomplete="off" spellcheck="false"></textarea><button class="btn" data-act="restore">Restore this trip</button>`; $('#bkIn')?.focus(); }
   else if(a === 'restore') restoreFromCode(b);
   else if(a === 'sound'){ S.muted = !S.muted; b.textContent = S.muted ? 'Off' : 'On'; saveSoon(); }
+  else if(a === 'music'){ S.music = !S.music; b.textContent = S.music ? 'On' : 'Off'; if(S.music) musicStart(); else musicStop(); saveSoon(); }
   else if(a === 'reset'){
     if(Date.now() - resetArm > 4000){ resetArm = Date.now(); b.textContent = 'Tap again to erase'; b.classList.add('danger'); return; }
     resetArm = 0; mq.length = 0; mOpen = null; $('#modal').classList.remove('on');
     S = fresh(); sel = -1; spec = null; buildBoard(); save(); after(); openIntro();
   }
+});
+document.addEventListener('input', e => {
+  if(e.target.id !== 'mVol') return;
+  S.musicVol = +e.target.value; saveSoon();
+  if(mus.on && !mus.idle) musicFade(mVol(), .15);
 });
 $('#modal').addEventListener('click', e => { if(e.target.id === 'modal' && mOpen && mOpen.opts.dismiss !== false) closeModal(); });
 document.addEventListener('keydown', e => {
